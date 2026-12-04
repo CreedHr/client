@@ -67,7 +67,7 @@ function DemoRolesPage() {
     <div>
       <PageHeader
         title="Roles & Permissions"
-        subtitle="Edit module-level CRUD for each role, then switch role in the header to test it. Every ******** module is included."
+        subtitle="Edit module-level CRUD for each role, then switch role in the header to test it. Every nexhrms module is included."
         actions={
           <>
             <Button

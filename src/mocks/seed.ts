@@ -5,7 +5,7 @@ import { performanceSeeds, recruitmentSeeds, trainingSeeds } from '@/mocks/seeds
 import type { HrRecord, ModuleKey } from '@/types';
 
 /**
- * Seed data for every module in the ******** inventory.
+ * Seed data for every module in the nexhrms inventory.
  * Typed as a full record so a missing module fails the build.
  */
 export const SEED_DB: Record<ModuleKey, HrRecord[]> = {

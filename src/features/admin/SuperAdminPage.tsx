@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChartCard, HeadcountLine, PayrollBars } from '@/components/charts';
 import { useRecords } from '@/services/queries';
+import { PulseWidget } from '@/features/dashboard/widgets';
 import { useNavigate } from 'react-router-dom';
 import { money } from '@/lib/utils';
 import { useToast } from '@/components/ui/toast';
@@ -105,6 +106,13 @@ export default function SuperAdminPage() {
           </Button>
         }
       />
+
+      {/* same workforce pulse card the company dashboard shows (platform-wide for the super admin) */}
+      <div className="grid12" style={{ marginBottom: 18 }}>
+        <div className="widget" style={{ gridColumn: 'span 12' }}>
+          <PulseWidget />
+        </div>
+      </div>
 
       <div className="kp" style={{ marginBottom: 18 }}>
         {STATS_VIEW.map((stat) => {

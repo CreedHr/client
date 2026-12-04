@@ -21,7 +21,7 @@ export type ModuleGroup =
   | 'documents'
   | 'business';
 
-/** Every CRUD module in the ******** inventory (mirrors resources/js/pages/hr/**, platform pages). */
+/** Every CRUD module in the nexhrms inventory (mirrors resources/js/pages/hr/**, platform pages). */
 export type ModuleKey =
   | 'users'
   | 'staff'
@@ -120,7 +120,7 @@ export type ModuleKey =
   | 'webhooks';
 
 /** Pages that are bespoke UI rather than a generated CRUD table. */
-export type PageKey = 'roles' | 'plans' | 'settings' | 'mediaLibrary' | 'calendar' | 'admin';
+export type PageKey = 'roles' | 'plans' | 'settings' | 'mediaLibrary' | 'calendar' | 'admin' | 'integrations';
 
 export type AdminModuleKey = PageKey | 'roles' | 'plans';
 
@@ -142,6 +142,7 @@ export type FieldType =
   | 'number'
   | 'money'
   | 'date'
+  | 'time'
   | 'select'
   | 'email'
   | 'tel'
@@ -194,7 +195,7 @@ export interface Page<T> {
   pageSize: number;
 }
 
-/** Employees — mirrors the ******** employee record fields. */
+/** Employees — mirrors the nexhrms employee record fields. */
 export type Employee = {
   id: string;
   name: string;

@@ -14,8 +14,6 @@ interface ApiRole {
   label: string;
   description: string | null;
   system: boolean;
-  /** the Employee role: decides what every employee login can see and do; can't be renamed/deleted */
-  employee?: boolean;
   users: number;
   permissions: string[];
 }
@@ -112,7 +110,6 @@ export default function ApiRolesPage() {
     });
 
   const readOnly = Boolean(current?.system);
-  const isEmployeeRole = selected !== NEW && Boolean(current?.employee);
 
   return (
     <div>
@@ -163,7 +160,7 @@ export default function ApiRolesPage() {
             title={selected === NEW ? 'New role' : (current?.label ?? 'Role')}
             action={
               <div style={{ display: 'flex', gap: 6 }}>
-                {selected !== NEW && current && !readOnly && !isEmployeeRole ? (
+                {selected !== NEW && current && !readOnly ? (
                   <Button
                     variant="danger"
                     size="sm"
@@ -185,21 +182,13 @@ export default function ApiRolesPage() {
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="role-label">Role name*</label>
-                <input id="role-label" value={label} disabled={readOnly || isEmployeeRole} onChange={(event) => setLabel(event.target.value)} />
+                <input id="role-label" value={label} disabled={readOnly} onChange={(event) => setLabel(event.target.value)} />
               </div>
               <div className="field">
                 <label htmlFor="role-description">Description</label>
                 <input id="role-description" value={description} disabled={readOnly} onChange={(event) => setDescription(event.target.value)} />
               </div>
             </div>
-
-            {isEmployeeRole ? (
-              <p className="mut" style={{ fontSize: 12.5, margin: '0 0 10px' }}>
-                This role controls what every employee can see and do: menu items, the records they can add or edit, clock in / out
-                (Attendance Records → Clock In Out), the calendar and the media library. Employees only see their own records unless
-                you tick a &quot;Manage Any …&quot; permission. Changes apply the next time an employee signs in or refreshes.
-              </p>
-            ) : null}
 
             <div className="toolbar" style={{ marginTop: 4 }}>
               <div className="input-wrap">

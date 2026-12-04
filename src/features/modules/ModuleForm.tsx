@@ -68,10 +68,6 @@ export function ModuleForm({
         if (next[field.key] === undefined) next[field.key] = initialValues([field], record)[field.key] ?? '';
         // server defaults (e.g. employment type, billing cycle) when the form arrives after opening
         if (!record && next[field.key] === '' && field.defaultValue !== undefined) next[field.key] = field.defaultValue;
-        // a new record must not keep a value the server doesn't offer (e.g. a stale registry status)
-        if (!record && field.type === 'select' && next[field.key] && field.options?.length && !field.options.includes(next[field.key])) {
-          next[field.key] = '';
-        }
         if (field.type === 'select' && !next[field.key] && (field.required || field.key === 'status') && field.options?.length) {
           next[field.key] = field.defaultValue ?? (field.options.includes('Pending') ? 'Pending' : field.options[0]);
         }

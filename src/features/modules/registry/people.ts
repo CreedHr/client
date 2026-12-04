@@ -11,7 +11,7 @@ export const peopleModules: ModuleConfig[] = [
     idPrefix: 'U-1',
     statuses: STATUS_ACTIVE,
     searchKeys: ['name', 'email', 'role', 'status'],
-    description: 'Login accounts, roles and status (******** users page).',
+    description: 'Login accounts, roles and status (nexhrms users page).',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, inTable: true },
       { key: 'email', label: 'Email', type: 'email', required: true, inTable: true },
@@ -30,7 +30,7 @@ export const peopleModules: ModuleConfig[] = [
     idPrefix: 'S-1',
     statuses: ['Active', 'On Leave', 'Inactive'],
     searchKeys: ['name', 'department', 'designation', 'email', 'status'],
-    description: 'Non-employee staff directory (******** staff list).',
+    description: 'Non-employee staff directory (nexhrms staff list).',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, inTable: true },
       { key: 'department', label: 'Department', type: 'text', inTable: true },
@@ -52,7 +52,7 @@ export const peopleModules: ModuleConfig[] = [
     searchKeys: ['name', 'id', 'department', 'designation', 'email', 'location', 'manager'],
     csv: true,
     extra: 'employees',
-    description: 'Employee master with CSV import/export and a full profile drawer. HR documents live under Documents.',
+    description: 'Employee master with documents, CSV import/export and profile drawer.',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, inTable: true },
       { key: 'department', label: 'Department', type: 'select', options: ['Engineering', 'Design', 'Sales', 'Marketing', 'HR', 'Finance', 'Support'], required: true, inTable: true },

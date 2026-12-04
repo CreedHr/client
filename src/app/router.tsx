@@ -17,6 +17,7 @@ const PlansPage = lazy(() => import('@/features/plans/PlansPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const SuperAdminPage = lazy(() => import('@/features/admin/SuperAdminPage'));
 const MediaLibraryPage = lazy(() => import('@/features/media/MediaLibraryPage'));
+const IntegrationsPage = lazy(() => import('@/features/integrations/IntegrationsPage'));
 const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
@@ -94,6 +95,10 @@ export const router = createBrowserRouter([
       {
         path: 'settings',
         element: <Guard module="settings">{page(<SettingsPage />)}</Guard>,
+      },
+      {
+        path: 'integrations',
+        element: <Guard module="integrations">{page(<IntegrationsPage />)}</Guard>,
       },
       {
         path: 'media',

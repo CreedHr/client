@@ -65,9 +65,7 @@ export function AppShell() {
         ) : null}
         {planExpired ? (
           <div className="impersonation-bar" role="alert">
-            <span>
-              The company plan has expired. Most pages are locked until it is renewed.
-            </span>
+            <span>The company plan has expired. Most pages are locked until it is renewed.</span>
             <Button size="sm" onClick={() => navigate('/plans')}>
               Go to plans
             </Button>

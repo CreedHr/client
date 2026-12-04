@@ -35,11 +35,6 @@ export interface AuthCompany {
   people: number;
 }
 
-/** Server sends role = real role label and tier = SPA tier (QA M2-B4); the SPA keys permissions on the tier. */
-function normalizeUser(u: AuthUser & { tier?: Role }): AuthUser {
-  return { ...u, role: (u.tier ?? u.role) as Role, roleLabel: u.roleLabel ?? String(u.role) };
-}
-
 interface MePayload {
   user: AuthUser;
   company: AuthCompany | null;
@@ -113,7 +108,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const modules = await http.get<ModulesPayload>('/modules');
           lastRefresh = Date.now();
-          set({ token: data.token, user: normalizeUser(data.user), company: data.company, access: modules.modules, pages: modules.pages ?? {} });
+          set({ token: data.token, user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {} });
         } finally {
           pendingToken = null;
         }
@@ -131,7 +126,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const modules = await http.get<ModulesPayload>('/modules');
           lastRefresh = Date.now();
-          set({ token: data.token, user: normalizeUser(data.user), company: data.company, access: modules.modules, pages: modules.pages ?? {} });
+          set({ token: data.token, user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {} });
         } finally {
           pendingToken = null;
         }
@@ -144,7 +139,7 @@ export const useAuthStore = create<AuthState>()(
           http.get<MePayload>('/auth/me'),
           http.get<ModulesPayload>('/modules'),
         ]);
-        set({ user: normalizeUser(me.user), company: me.company, access: modules.modules, pages: modules.pages ?? {} });
+        set({ user: me.user, company: me.company, access: modules.modules, pages: modules.pages ?? {} });
       },
       async logout() {
         if (get().impersonator) {
@@ -168,7 +163,7 @@ export const useAuthStore = create<AuthState>()(
         set({
           impersonator: impersonator ?? { token, user, company, access },
           token: payload.token,
-          user: normalizeUser(payload.user),
+          user: payload.user,
           company: payload.company,
           access: {},
           pages: {},

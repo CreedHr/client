@@ -56,9 +56,9 @@ export const attendanceModules: ModuleConfig[] = [
     fields: [
       { key: 'employee', label: 'Employee', type: 'text', required: true, inTable: true },
       { key: 'date', label: 'Date', type: 'date', inTable: true },
-      { key: 'requestedIn', label: 'Requested check-in', type: 'text', inTable: true },
-      { key: 'requestedOut', label: 'Requested check-out', type: 'text', inTable: true },
-      { key: 'reason', label: 'Reason', type: 'textarea' },
+      { key: 'requestedIn', label: 'Requested check-in', type: 'time', inTable: true },
+      { key: 'requestedOut', label: 'Requested check-out', type: 'time', inTable: true },
+      { key: 'reason', label: 'Reason', type: 'textarea', required: true },
       { key: 'status', label: 'Status', type: 'select', options: STATUS_APPROVAL },
     ],
   },
@@ -96,9 +96,21 @@ export const attendanceModules: ModuleConfig[] = [
     fields: [
       { key: 'employee', label: 'Employee', type: 'text', required: true, inTable: true },
       { key: 'type', label: 'Type', type: 'select', options: ['Annual', 'Sick', 'Casual', 'Parental', 'Unpaid'], required: true, inTable: true },
+      {
+        key: 'dayType',
+        label: 'Duration',
+        type: 'select',
+        options: ['Full', 'First Half', 'Second Half', 'Short'],
+        defaultValue: 'Full',
+        inTable: true,
+        help: 'Half day = 0.5 day. Short leave = up to 2 hours, 2 a month, no balance used.',
+      },
       { key: 'from', label: 'From', type: 'date', required: true, inTable: true },
-      { key: 'to', label: 'To', type: 'date', required: true, inTable: true },
-      { key: 'days', label: 'Days', type: 'number', required: true, inTable: true },
+      { key: 'to', label: 'To', type: 'date', inTable: true, showIf: { dayType: 'Full' } },
+      { key: 'startTime', label: 'From time', type: 'time', showIf: { dayType: 'Short' } },
+      { key: 'endTime', label: 'To time', type: 'time', showIf: { dayType: 'Short' } },
+      // computed by the server: working days (weekends/holidays excluded), 0.5 for a half day
+      { key: 'days', label: 'Days', type: 'number', inTable: true },
       { key: 'reason', label: 'Reason', type: 'textarea' },
       { key: 'managerComments', label: 'Manager comments', type: 'textarea' },
       { key: 'status', label: 'Status', type: 'select', options: ['Approved', 'Pending', 'Rejected'] },
@@ -118,7 +130,9 @@ export const attendanceModules: ModuleConfig[] = [
     description: 'Work-from-home requests with approval flow.',
     fields: [
       { key: 'employee', label: 'Employee', type: 'text', required: true, inTable: true },
-      { key: 'date', label: 'Date', type: 'date', inTable: true },
+      { key: 'date', label: 'From', type: 'date', required: true, inTable: true },
+      { key: 'to', label: 'To', type: 'date', inTable: true },
+      // computed by the server: working days between the dates
       { key: 'days', label: 'Days', type: 'number', inTable: true },
       { key: 'reason', label: 'Reason', type: 'textarea' },
       { key: 'status', label: 'Status', type: 'select', options: STATUS_APPROVAL },

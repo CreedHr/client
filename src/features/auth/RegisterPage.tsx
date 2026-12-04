@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth';
 import { errorMessage, HttpError } from '@/lib/http';
 
-/** Public company sign-up (QA M1-B1) → POST /auth/register. `?ref=CODE` pre-fills a referral code. */
+/** Public company sign-up → POST /auth/register. `?ref=CODE` pre-fills a referral code. */
 export function RegisterPage() {
   const token = useAuthStore((s) => s.token);
   const register = useAuthStore((s) => s.register);

@@ -36,12 +36,6 @@ export interface ModuleMeta {
   options: Record<string, string[]>;
   readonly: string[];
   form: ServerField[] | null;
-  /** every field the server reads, with an inferred input type (QA C7) */
-  fields?: Record<string, { type: FieldDef['type'] | 'time'; label: string }>;
-  /** fields the server shows nowhere and cannot store */
-  unstored?: string[];
-  /** keys required on create */
-  required?: string[];
   actions: (Omit<RowAction, 'fields'> & { fields: ServerField[] })[];
   dateFilter: string | null;
   can: Record<Action, boolean>;
@@ -104,23 +98,7 @@ export function useModuleConfig(module: ModuleKey): ResolvedModule {
   }
 
   const suggestions: Record<string, string[]> = {};
-  // QA C7: keep the static registry in step with the server — drop fields the server doesn't
-  // have (they'd show empty and be ignored or rejected), add server fields the registry lacks.
-  const server = data.fields;
-  const required = new Set(data.required ?? []);
-  const known = server
-    ? base.fields.filter((field) => field.key === 'status' || field.key in server)
-    : base.fields.filter((field) => !(data.unstored ?? []).includes(field.key));
-  const missing: FieldDef[] = server
-    ? Object.entries(server)
-        .filter(([key]) => key !== 'status' && !base.fields.some((field) => field.key === key))
-        .map(([key, spec]) => ({ key, label: spec.label, type: spec.type === 'time' ? 'text' : spec.type, placeholder: spec.type === 'time' ? 'HH:MM' : undefined }))
-    : [];
-  const fields: FieldDef[] = [...known, ...missing].map((field) => {
-    if (required.has(field.key) && !field.required) field = { ...field, required: true };
-    // the server decides the input type for numbers and dates (e.g. candidate experience was free text)
-    const serverType = server?.[field.key]?.type;
-    if ((serverType === 'number' || serverType === 'date') && field.type === 'text') field = { ...field, type: serverType };
+  const fields: FieldDef[] = base.fields.map((field) => {
     if (field.key === 'status') {
       return { ...field, type: 'select', options: data.statuses };
     }

@@ -170,7 +170,7 @@ const SECTIONS: SectionSpec[] = [
     id: 'landing',
     label: 'Landing page',
     icon: Globe,
-    blurb: 'Hero copy, sections and custom pages (******** landing-page module).',
+    blurb: 'Hero copy, sections and custom pages (nexhrms landing-page module).',
     fields: [
       { key: 'heroTitle', label: 'Hero title', type: 'text', wide: true },
       { key: 'heroSubtitle', label: 'Hero subtitle', type: 'textarea', wide: true },
@@ -244,7 +244,7 @@ function DemoSettingsPage() {
     <div>
       <PageHeader
         title="Settings"
-        subtitle="System, brand, currency, email, payment, storage, security, SEO, landing page and cache — the same sections as ******** settings."
+        subtitle="System, brand, currency, email, payment, storage, security, SEO, landing page and cache — the same sections as nexhrms settings."
         actions={
           <>
             <Button

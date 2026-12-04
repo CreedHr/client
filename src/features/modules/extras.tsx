@@ -81,32 +81,16 @@ function EmployeesExtras() {
     });
     let imported = 0;
     const failures: string[] = [];
-    // QA M4-B6: accounts need a password the admin can hand out — use the CSV's `password` column,
-    // or generate one, and download the credentials of everyone imported.
-    const credentials: string[] = [];
-    const generate = () => {
-      const bytes = new Uint8Array(9);
-      crypto.getRandomValues(bytes);
-      return Array.from(bytes, (b) => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
-    };
     for (const record of records) {
-      const password = String((record as HrRecord).password ?? '').trim() || generate();
       try {
-        await services.employees.create({ ...record, password } as Partial<Employee>);
+        await services.employees.create(record);
         imported += 1;
-        credentials.push([record.name, record.email, password].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
       } catch (error) {
         failures.push(`${String(record.name ?? '?')}: ${errorMessage(error)}`);
       }
     }
     await queryClient.invalidateQueries({ queryKey: ['records', 'employees'] });
-    if (API_MODE && credentials.length) {
-      download('employee-logins.csv', `name,email,password\n${credentials.join('\n')}`);
-    }
-    push(
-      `${imported} employees imported${API_MODE && imported ? ' · sign-in details downloaded (employee-logins.csv)' : ''}${failures.length ? ` · ${failures.length} failed (${failures[0]})` : ''}`,
-      failures.length ? 'error' : undefined,
-    );
+    push(`${imported} employees imported${failures.length ? ` · ${failures.length} failed (${failures[0]})` : ''}`, failures.length ? 'error' : undefined);
   };
 
   return (
@@ -389,8 +373,7 @@ function PerformanceExtras() {
   const { data } = useRecords('performance', { pageSize: 200 });
   const rows = data?.items ?? [];
   const buckets = [1, 2, 3, 4, 5].map(
-    (bucket) => rows.filter(// QA M9-B8: out-of-scale legacy ratings are clamped into 1–5
-    (row) => Number(row.rating ?? 0) > 0 && Math.min(5, Math.max(1, Math.floor(Number(row.rating)))) === bucket).length,
+    (bucket) => rows.filter((row) => Math.floor(Number(row.rating ?? 0)) === bucket).length,
   );
   const rated = rows.filter((row) => Number(row.rating ?? 0) > 0);
   const average = rated.length
@@ -409,17 +392,16 @@ function PerformanceExtras() {
             <b>{average.toFixed(1)}</b>
           </div>
           <div>
-            <small>Completed</small>
-            {/* API statuses are Scheduled / In Progress / Completed; demo data uses Reviewed / In Review */}
-            <b>{countBy(rows, 'status', 'Completed') + countBy(rows, 'status', 'Reviewed')}</b>
+            <small>Reviewed</small>
+            <b>{countBy(rows, 'status', 'Reviewed')}</b>
           </div>
           <div style={{ borderRight: 0 }}>
-            <small>In progress</small>
-            <b>{countBy(rows, 'status', 'In Progress') + countBy(rows, 'status', 'In Review')}</b>
+            <small>In review</small>
+            <b>{countBy(rows, 'status', 'In Review')}</b>
           </div>
         </div>
         <p className="mut" style={{ fontSize: 12.5 }}>
-          Ratings use a 1–5 scale. They are visible to managers and HR only.
+          Self-review opens for all employees on 1 Dec. Ratings are visible to managers and HR only.
         </p>
       </Card>
     </div>

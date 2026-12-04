@@ -1,7 +1,7 @@
 # Module inventory
 
-Behaviour/fields come from the ************ Laravel app (`E:\NexHRM`: `resources/js/pages/**`, `app/Models/**`, `routes/web.php`); visuals come from `dark_analytics_theme.html`.
-Where they disagreed, ******** won for data/behaviour and the prototype won for visuals.
+Behaviour/fields come from the **nexhrms** Laravel app (`E:\NexHRM`: `resources/js/pages/**`, `app/Models/**`, `routes/web.php`); visuals come from `dark_analytics_theme.html`.
+Where they disagreed, nexhrms won for data/behaviour and the prototype won for visuals.
 
 **91 CRUD modules + 6 bespoke pages**, all on static mock data. Every module is declared once in
 `src/features/modules/registry/*.ts` and rendered by the shared `ModulePage`, so the list below *is* the app.

@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard, Images, LayoutDashboard, Settings, ShieldCheck, Globe } from 'lucide-react';
+import { CalendarDays, CreditCard, Images, LayoutDashboard, Plug, Settings, ShieldCheck, Globe } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ModuleKey } from '@/types';
 import type { ModuleConfig } from '@/features/modules/registry/types';
@@ -41,7 +41,7 @@ export interface NavItem {
   path: string;
   label: string;
   icon: LucideIcon;
-  module: ModuleKey | 'roles' | 'plans' | 'settings' | 'mediaLibrary' | 'calendar' | 'admin';
+  module: ModuleKey | 'roles' | 'plans' | 'settings' | 'mediaLibrary' | 'calendar' | 'admin' | 'integrations';
 }
 
 export interface NavGroup {
@@ -189,6 +189,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/plans', label: 'Plans', icon: CreditCard, module: 'plans' },
       ...nav(['planRequests', 'planOrders', 'coupons', 'currencies', 'referral', 'payoutRequests', 'emailTemplates', 'webhooks']),
+      { path: '/integrations', label: 'Integrations', icon: Plug, module: 'integrations' },
       { path: '/media', label: 'Media Library', icon: Images, module: 'mediaLibrary' },
       { path: '/settings', label: 'Settings', icon: Settings, module: 'settings' },
       ...nav(['permissions']),
@@ -201,6 +202,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/companies', label: 'Companies', icon: Globe, module: 'companies' },
       ...nav(['subscriptionPlans', 'planRequests', 'planOrders', 'coupons', 'currencies', 'referral', 'payoutRequests', 'customPages', 'emailTemplates', 'permissions']),
+      { path: '/integrations', label: 'Integrations', icon: Plug, module: 'integrations' },
       { path: '/media', label: 'Media Library', icon: Images, module: 'mediaLibrary' },
       { path: '/settings', label: 'Settings', icon: Settings, module: 'settings' },
     ],
