@@ -6,8 +6,15 @@ import type { Role } from '@/types';
  * HRMS: dashboard, companies, plans, coupons, currencies, referral, landing page, media,
  * settings); tenant HR groups are for company users.
  */
+/**
+ * Menu groups temporarily hidden from the sidebar and command palette only.
+ * Their pages, routes, APIs, permissions and data are untouched.
+ */
+const HIDDEN_NAV_GROUPS = ['recruitment', 'workplace'];
+
 export const groupsForRole = (role: Role): NavGroup[] =>
   NAV_GROUPS.filter((group) => {
+    if (HIDDEN_NAV_GROUPS.includes(group.id)) return false;
     if (role === 'Super Admin') return group.id === 'overview' || group.audience === 'platform';
     return group.audience !== 'platform';
   });

@@ -336,8 +336,7 @@ h3 {
 .shell[data-rail='true'] .nav-ft,
 .shell[data-rail='true'] .org,
 .shell[data-rail='true'] .sec,
-.shell[data-rail='true'] .brand-text,
-.shell[data-rail='true'] .nav-toggle {
+.shell[data-rail='true'] .brand-text {
   display: none;
 }
 
@@ -347,8 +346,14 @@ h3 {
 }
 
 .shell[data-rail='true'] .brand {
+  flex-direction: column;
   justify-content: center;
+  gap: 8px;
   padding: 0;
+}
+
+.shell[data-rail='true'] .nav-toggle {
+  margin: 0;
 }
 
 .nav-toggle {
@@ -362,6 +367,17 @@ h3 {
   display: grid;
   place-items: center;
   cursor: pointer;
+  flex: none;
+}
+
+.nav-toggle:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+}
+
+.nav-toggle svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* ---------- topbar ---------- */
@@ -778,8 +794,9 @@ kbd {
 .hero {
   border-radius: var(--r);
   padding: 26px 28px;
-  color: #fff;
-  background: linear-gradient(135deg, #1d9bf0, #0a5a8c);
+  color: var(--bt);
+  /* follow the chosen accent colour like the rest of the theme instead of a fixed blue */
+  background: linear-gradient(135deg, var(--ac), color-mix(in srgb, var(--ac) 60%, #0a0a0a));
   position: relative;
   overflow: hidden;
   height: 100%;
@@ -794,7 +811,7 @@ kbd {
   width: 260px;
   height: 260px;
   border-radius: 50%;
-  background: #ffffff1a;
+  background: color-mix(in srgb, var(--bt) 12%, transparent);
 }
 
 .hero small {
@@ -822,7 +839,7 @@ kbd {
 .bar {
   height: 9px;
   border-radius: 9px;
-  background: #fff3;
+  background: color-mix(in srgb, var(--bt) 22%, transparent);
   margin: 14px 0;
   overflow: hidden;
 }
@@ -830,7 +847,7 @@ kbd {
 .bar i {
   display: block;
   height: 100%;
-  background: #fff;
+  background: var(--bt);
   border-radius: 9px;
 }
 
@@ -1022,6 +1039,25 @@ kbd {
 .stagger {
   animation: fade-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.wd-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--mut);
+  margin: 14px 0 2px;
+}
+
+/* every tile in a grid row shares the row height, so mixed widgets stay aligned */
+.widget > .card,
+.widget > .hero,
+.widget > .kp {
+  height: 100%;
 }
 
 /* ---------- tables ---------- */
@@ -1975,6 +2011,8 @@ select option {
     transform: translateX(-102%);
     transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
     box-shadow: 20px 0 50px #0006;
+    /* keep the drawer above the blurred scrim (z-index 30), otherwise the menu renders hazy and taps close it */
+    z-index: 31;
   }
 
   .shell[data-drawer='true'] .nav {

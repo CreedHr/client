@@ -1,4 +1,4 @@
-import type { Role, WidgetState } from '@/types';
+import type { Role, WidgetId, WidgetState } from '@/types';
 
 /** Tiny classname joiner. */
 export function cn(...parts: (string | false | null | undefined)[]): string {
@@ -119,7 +119,16 @@ export const DEFAULT_WIDGETS: WidgetState[] = [
   { id: 'mix', span: 5, hidden: false },
   { id: 'attr', span: 6, hidden: false },
   { id: 'eng', span: 6, hidden: false },
+  // extra charts ship switched off so the overview stays tidy until they are chosen
+  { id: 'attendance', span: 6, hidden: true },
+  { id: 'leaveBal', span: 6, hidden: true },
+  { id: 'deptBar', span: 6, hidden: true },
 ];
+
+/** Widgets that draw a Chart.js canvas — these are capped so the grid never turns into a wall of charts. */
+export const CHART_WIDGET_IDS: WidgetId[] = ['grow', 'mix', 'attr', 'eng', 'attendance', 'leaveBal', 'deptBar'];
+
+export const MAX_VISIBLE_CHARTS = 6;
 
 /** Chart.js runtime defaults — fonts and ticks follow the tokens. */
 export const chartFont = (): string => {

@@ -4,6 +4,15 @@ import { configureHttp, http, USE_MOCKS } from '@/lib/http';
 import { DEMO_ORG, DEMO_USER } from '@/lib/demo';
 import type { Action, ModuleKey, PageKey, Role } from '@/types';
 
+/** One role assigned to the signed-in account (GET /auth/me → user.roles). */
+export interface AuthRole {
+  name: string;
+  label: string;
+  tier: 'superadmin' | 'company' | 'staff' | 'employee';
+  active: boolean;
+  default: boolean;
+}
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -12,6 +21,14 @@ export interface AuthUser {
   role: Role;
   /** real role name (Manager, HR, Accountant…); `role` is the SPA tier */
   roleLabel?: string;
+  /** users.type — the account's home role */
+  defaultRole?: string;
+  /** the role currently in use for this session */
+  activeRole?: string;
+  /** every role the account may switch to (assigned + permitted) */
+  roles?: AuthRole[];
+  /** server-confirmed attendance eligibility (an employee profile exists) */
+  canClock?: boolean;
   avatar: string | null;
   lang: string;
   employee: {
@@ -74,6 +91,8 @@ interface AuthState {
   /** public company sign-up; resolves to a message when email verification is required (no session yet) */
   register: (input: RegisterInput) => Promise<{ verify: boolean; message?: string }>;
   refresh: () => Promise<void>;
+  /** switch the active role without signing out (PUT /auth/active-role) */
+  switchRole: (role: string) => Promise<void>;
   logout: () => Promise<void>;
   clear: () => void;
   startImpersonation: (payload: ImpersonationPayload) => void;
@@ -140,6 +159,15 @@ export const useAuthStore = create<AuthState>()(
           http.get<ModulesPayload>('/modules'),
         ]);
         set({ user: me.user, company: me.company, access: modules.modules, pages: modules.pages ?? {} });
+      },
+      async switchRole(role) {
+        // The new role is stored server-side first. Then the permission matrix is fetched with
+        // the new active role *before* the store is updated, so the sidebar, route guards and
+        // dashboard never briefly render the previous role's screens.
+        const data = await http.put<MePayload>('/auth/active-role', { role });
+        const modules = await http.get<ModulesPayload>('/modules');
+        lastRefresh = Date.now();
+        set({ user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {} });
       },
       async logout() {
         if (get().impersonator) {

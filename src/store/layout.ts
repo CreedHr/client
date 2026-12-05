@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DEFAULT_WIDGETS } from '@/lib/utils';
+import { CHART_WIDGET_IDS, DEFAULT_WIDGETS, MAX_VISIBLE_CHARTS } from '@/lib/utils';
 import type { WidgetState } from '@/types';
 
 interface LayoutState {
@@ -24,8 +24,13 @@ export const useLayoutStore = create<LayoutState>()(
       editing: false,
       setEditing: (editing) => set({ editing }),
       toggleWidget: (id) =>
-        set({
-          widgets: get().widgets.map((w) => (w.id === id ? { ...w, hidden: !w.hidden } : w)),
+        set(() => {
+          const widgets = get().widgets;
+          const target = widgets.find((w) => w.id === id);
+          if (!target) return { widgets };
+          const shownCharts = widgets.filter((w) => !w.hidden && CHART_WIDGET_IDS.includes(w.id)).length;
+          if (target.hidden && CHART_WIDGET_IDS.includes(id) && shownCharts >= MAX_VISIBLE_CHARTS) return { widgets };
+          return { widgets: widgets.map((w) => (w.id === id ? { ...w, hidden: !w.hidden } : w)) };
         }),
       cycleSpan: (id) =>
         set({
@@ -56,6 +61,20 @@ export const useLayoutStore = create<LayoutState>()(
       save: () => set({ editing: false }),
       resetLayout: () => set({ widgets: DEFAULT_WIDGETS, editing: false }),
     }),
-    { name: 'hrms-layout-v1' },
+    {
+      name: 'hrms-layout-v1',
+      /** Keep saved layouts, add widgets that were introduced after the layout was stored. */
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<LayoutState>;
+        const stored = Array.isArray(saved.widgets)
+          ? saved.widgets.filter((w) => DEFAULT_WIDGETS.some((def) => def.id === w.id))
+          : [];
+        const missing = DEFAULT_WIDGETS.filter((def) => !stored.some((w) => w.id === def.id)).map((def) => ({
+          ...def,
+          hidden: true,
+        }));
+        return { ...current, ...saved, widgets: [...stored, ...missing] };
+      },
+    },
   ),
 );

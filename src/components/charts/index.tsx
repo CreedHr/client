@@ -12,6 +12,7 @@ import {
   LineElement,
   LinearScale,
   PointElement,
+  PolarAreaController,
   RadarController,
   RadialLinearScale,
   Tooltip,
@@ -19,7 +20,7 @@ import {
   type ChartOptions,
   type ScriptableContext,
 } from 'chart.js';
-import { Bar, Doughnut, Line, Radar } from 'react-chartjs-2';
+import { Bar, Doughnut, Line, PolarArea, Radar } from 'react-chartjs-2';
 import { useUiStore } from '@/store/ui';
 import { accentColor, mutedColor } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
@@ -36,6 +37,7 @@ ChartJS.register(
   LineElement,
   LinearScale,
   PointElement,
+  PolarAreaController,
   RadarController,
   RadialLinearScale,
   Tooltip,
@@ -313,6 +315,126 @@ export function PayrollBars({ labels, gross, net }: { labels: string[]; gross: n
             backgroundColor: 'rgba(52,211,153,.65)',
             borderRadius: 6,
             barPercentage: 0.7,
+          },
+        ],
+      }}
+      options={options}
+    />
+  );
+}
+
+export function AttendancePolar({
+  present,
+  late,
+  onLeave,
+  absent,
+}: {
+  present: number;
+  late: number;
+  onLeave: number;
+  absent: number;
+}) {
+  const mode = useUiStore((s) => s.mode);
+
+  const options: ChartOptions<'polarArea'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 1200, easing: 'easeOutQuart' },
+    plugins: { legend: { display: false }, tooltip: tooltipStyle() },
+    scales: {
+      r: {
+        angleLines: { color: 'rgba(139,151,181,.18)' },
+        grid: { color: mode === 'day' ? 'rgba(15,27,51,.1)' : 'rgba(139,151,181,.16)' },
+        ticks: { display: false },
+      },
+    },
+  };
+
+  return (
+    <PolarArea
+      data={{
+        labels: ['Present', 'Late', 'On leave', 'Absent'],
+        datasets: [
+          {
+            data: [present, late, onLeave, absent],
+            backgroundColor: ['rgba(43,156,242,.55)', 'rgba(251,146,60,.6)', 'rgba(167,139,250,.55)', 'rgba(244,114,182,.5)'],
+            borderColor: ['#2b9cf2', '#fb923c', '#a78bfa', '#f472b6'],
+            borderWidth: 1.5,
+            hoverOffset: 6,
+          },
+        ],
+      }}
+      options={options}
+    />
+  );
+}
+
+export function LeaveBalanceBars({ labels, left, total }: { labels: string[]; left: number[]; total: number[] }) {
+  const mode = useUiStore((s) => s.mode);
+  const accent = useUiStore((s) => s.accent);
+  const accentHex = accentColor() || accent;
+  const used = total.map((value, index) => Math.max(value - (left[index] ?? 0), 0));
+
+  const options: ChartOptions<'bar'> = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 1200, easing: 'easeOutQuart' },
+    plugins: { legend: { display: false }, tooltip: tooltipStyle() },
+    scales: {
+      x: {
+        grid: { display: mode === 'day', color: 'rgba(139,151,181,.16)' },
+        border: { display: false },
+        beginAtZero: true,
+        ticks: { color: mutedColor(), font: { family: font(), size: 11 } },
+      },
+      y: {
+        grid: { display: false },
+        border: { display: false },
+        ticks: { color: mutedColor(), font: { family: font(), size: 11 } },
+      },
+    },
+  };
+
+  return (
+    <Bar
+      data={{
+        labels,
+        datasets: [
+          { label: 'Remaining', data: left, backgroundColor: accentHex, borderRadius: 6, barPercentage: 0.62 },
+          { label: 'Used', data: used, backgroundColor: 'rgba(167,139,250,.45)', borderRadius: 6, barPercentage: 0.62 },
+        ],
+      }}
+      options={options}
+    />
+  );
+}
+
+export function DepartmentBars({ labels, data }: { labels: string[]; data: number[] }) {
+  const mode = useUiStore((s) => s.mode);
+  const accent = useUiStore((s) => s.accent);
+  const accentHex = accentColor() || accent;
+
+  const options: ChartOptions<'bar'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 1200, easing: 'easeOutQuart' },
+    plugins: { legend: { display: false }, tooltip: tooltipStyle() },
+    scales: baseScales(mode),
+  };
+
+  return (
+    <Bar
+      data={{
+        labels,
+        datasets: [
+          {
+            label: 'People',
+            data,
+            backgroundColor: accentHex,
+            hoverBackgroundColor: accentHex,
+            borderRadius: 7,
+            barPercentage: 0.6,
           },
         ],
       }}

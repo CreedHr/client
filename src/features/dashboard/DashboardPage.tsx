@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -23,15 +23,18 @@ import { useCurrentUserName } from '@/store/auth';
 
 const greetingFor = (now: Date): string =>
   now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
-import { isSensitiveWidget } from '@/lib/utils';
+import { CHART_WIDGET_IDS, isSensitiveWidget, MAX_VISIBLE_CHARTS } from '@/lib/utils';
 import { strings } from '@/lib/strings';
-import type { WidgetId } from '@/types';
+import type { WidgetId, WidgetState } from '@/types';
 import {
   AiWidget,
+  AttendanceWidget,
   AttritionWidget,
+  DeptBarWidget,
   EngagementWidget,
   GrowthWidget,
   KpiStrip,
+  LeaveWidget,
   MixWidget,
   PulseWidget,
 } from '@/features/dashboard/widgets';
@@ -44,6 +47,9 @@ const TITLES: Record<WidgetId, string> = {
   mix: 'Department mix',
   attr: 'Attrition by tenure',
   eng: 'Engagement drivers',
+  attendance: 'Attendance today',
+  leaveBal: 'Leave balance',
+  deptBar: 'Headcount by department',
 };
 
 const renderWidget = (id: WidgetId) => {
@@ -62,6 +68,12 @@ const renderWidget = (id: WidgetId) => {
       return <AttritionWidget />;
     case 'eng':
       return <EngagementWidget />;
+    case 'attendance':
+      return <AttendanceWidget />;
+    case 'leaveBal':
+      return <LeaveWidget />;
+    case 'deptBar':
+      return <DeptBarWidget />;
     default:
       return null;
   }
@@ -119,39 +131,50 @@ function SortableWidget({
   );
 }
 
+const PANEL_WIDGET_IDS: WidgetId[] = ['pulse', 'ai', 'kpi'];
+
 function WidgetDrawer() {
   const open = useUiStore((s) => s.widgetsOpen);
   const setOpen = useUiStore((s) => s.setWidgetsOpen);
-  const { widgets, toggleWidget, resetLayout } = useLayoutStore();
+  const { widgets, toggleWidget, resetLayout, save } = useLayoutStore();
   const { push } = useToast();
-  const [draft, setDraft] = useState(widgets);
 
-  useEffect(() => {
-    if (open) setDraft(widgets);
-  }, [open, widgets]);
+  const shownCharts = widgets.filter((widget) => !widget.hidden && CHART_WIDGET_IDS.includes(widget.id)).length;
+  const chartsFull = shownCharts >= MAX_VISIBLE_CHARTS;
+
+  const row = (widget: WidgetState) => {
+    const isChart = CHART_WIDGET_IDS.includes(widget.id);
+    const blocked = isChart && widget.hidden && chartsFull;
+    return (
+      <label
+        key={widget.id}
+        className="checkbox"
+        style={{
+          padding: '9px 0',
+          borderBottom: '1px solid var(--bd)',
+          cursor: blocked ? 'not-allowed' : 'pointer',
+          opacity: blocked ? 0.5 : 1,
+        }}
+        title={blocked ? `Hide one of the ${MAX_VISIBLE_CHARTS} charts to add another` : undefined}
+      >
+        <input type="checkbox" checked={!widget.hidden} disabled={blocked} onChange={() => toggleWidget(widget.id)} />
+        {TITLES[widget.id]}
+      </label>
+    );
+  };
 
   return (
     <Drawer open={open} title="Widgets" subtitle="Choose what appears on your overview" onClose={() => setOpen(false)}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {draft.map((widget) => (
-          <label
-            key={widget.id}
-            className="checkbox"
-            style={{ padding: '9px 0', borderBottom: '1px solid var(--bd)', cursor: 'pointer' }}
-          >
-            <input
-              type="checkbox"
-              checked={!widget.hidden}
-              onChange={() => {
-                setDraft((current) =>
-                  current.map((item) => (item.id === widget.id ? { ...item, hidden: !item.hidden } : item)),
-                );
-                toggleWidget(widget.id);
-              }}
-            />
-            {TITLES[widget.id]}
-          </label>
-        ))}
+        <div className="wd-group">Panels</div>
+        {widgets.filter((widget) => PANEL_WIDGET_IDS.includes(widget.id)).map(row)}
+        <div className="wd-group">
+          <span>Charts &amp; graphs</span>
+          <span>
+            {shownCharts}/{MAX_VISIBLE_CHARTS}
+          </span>
+        </div>
+        {widgets.filter((widget) => CHART_WIDGET_IDS.includes(widget.id)).map(row)}
       </div>
       <div className="form-actions" style={{ justifyContent: 'space-between' }}>
         <Button
@@ -166,7 +189,7 @@ function WidgetDrawer() {
         </Button>
         <Button
           onClick={() => {
-            useLayoutStore.getState().save();
+            save();
             push(strings.layoutSaved);
             setOpen(false);
           }}

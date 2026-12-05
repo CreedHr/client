@@ -4,12 +4,21 @@ import { Card } from '@/components/ui/card';
 import { ToneTag } from '@/components/ui/badge';
 import { useDashboardData } from '@/services/dashboard';
 import {
+  AttendancePolar,
   AttritionChart,
   ChartCard,
+  DepartmentBars,
   DepartmentDoughnut,
   EngagementRadar,
   HeadcountLine,
+  LeaveBalanceBars,
 } from '@/components/charts';
+
+const EmptyChart = ({ text }: { text: string }) => (
+  <p className="mut" style={{ fontSize: 12.5, display: 'grid', placeItems: 'center', height: '100%', margin: 0 }}>
+    {text}
+  </p>
+);
 
 const KPI_ICONS = {
   users: Users,
@@ -147,6 +156,74 @@ export function AttritionWidget() {
           </span>
         ) : null}
       </div>
+    </ChartCard>
+  );
+}
+
+export function AttendanceWidget() {
+  const PULSE = useDashboardData().data.pulse;
+  const present = Math.max(PULSE.checkedIn - PULSE.late, 0);
+  const total = present + PULSE.late + PULSE.onLeave + PULSE.absent;
+  return (
+    <ChartCard title="Attendance today">
+      {total === 0 ? (
+        <EmptyChart text="Nobody has checked in yet today" />
+      ) : (
+        <AttendancePolar present={present} late={PULSE.late} onLeave={PULSE.onLeave} absent={PULSE.absent} />
+      )}
+      <div className="chart-legend">
+        <span>
+          <i style={{ background: '#2b9cf2' }} /> Present {present}
+        </span>
+        <span>
+          <i style={{ background: '#fb923c' }} /> Late {PULSE.late}
+        </span>
+        <span>
+          <i style={{ background: '#a78bfa' }} /> On leave {PULSE.onLeave}
+        </span>
+        <span>
+          <i style={{ background: '#f472b6' }} /> Absent {PULSE.absent}
+        </span>
+      </div>
+    </ChartCard>
+  );
+}
+
+export function LeaveWidget() {
+  const BALANCES = useDashboardData().data.leaveBalance;
+  return (
+    <ChartCard title="Leave balance">
+      {BALANCES.length === 0 ? (
+        <EmptyChart text="No leave balances yet" />
+      ) : (
+        <LeaveBalanceBars
+          labels={BALANCES.map((balance) => balance.type)}
+          left={BALANCES.map((balance) => balance.left)}
+          total={BALANCES.map((balance) => balance.total)}
+        />
+      )}
+      <div className="chart-legend">
+        <span>
+          <i style={{ background: 'var(--ac)' }} /> Remaining
+        </span>
+        <span>
+          <i style={{ background: 'rgba(167,139,250,.75)' }} /> Used
+        </span>
+      </div>
+    </ChartCard>
+  );
+}
+
+export function DeptBarWidget() {
+  const DEPARTMENTS = useDashboardData().data.departments;
+  const total = DEPARTMENTS.data.reduce((sum, value) => sum + value, 0);
+  return (
+    <ChartCard title="Headcount by department">
+      {total === 0 ? (
+        <EmptyChart text="No departments with people yet" />
+      ) : (
+        <DepartmentBars labels={DEPARTMENTS.labels} data={DEPARTMENTS.data} />
+      )}
     </ChartCard>
   );
 }

@@ -332,7 +332,7 @@ export type Company = {
   status: string;
 };
 
-export type WidgetId = 'pulse' | 'ai' | 'kpi' | 'grow' | 'mix' | 'attr' | 'eng';
+export type WidgetId = 'pulse' | 'ai' | 'kpi' | 'grow' | 'mix' | 'attr' | 'eng' | 'attendance' | 'leaveBal' | 'deptBar';
 
 export interface WidgetState {
   id: WidgetId;

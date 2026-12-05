@@ -35,16 +35,26 @@ const startOf = (time: string, reference: Date) => {
 
 /**
  * Clock in / clock out is self-service. Mock mode: only the Employee demo role.
- * API mode: anyone who works for a company (Employee and HR tiers); company owners and
- * super admins have no attendance record.
+ * API mode: the server decides from the real employee profile (GET /modules → pages.clock) —
+ * not from the role name, so an HR user with a linked profile can punch and an HR user
+ * without one is never shown an enabled card.
  */
 export const useIsEmployee = (): boolean => {
   const demoRole = useUiStore((state) => state.role);
   const user = useAuthStore((state) => state.user);
   // the server's pages.clock: employees need clock-in-out on their Employee role
   const clock = useAuthStore((state) => state.pages.clock);
-  if (API_MODE) return Boolean(user) && (user?.role === 'Employee' || user?.role === 'HR') && clock !== false;
-  return demoRole === 'Employee';
+  // …and GET /attendance/today → canClock, which is true only when an employee profile exists.
+  // Both answers come from the server, so a company admin (or an HR user with no profile) never
+  // sees the clock card, whatever the role name says.
+  const eligible = API_MODE && Boolean(user) && clock === true;
+  const today = useQuery<TodayPayload>({
+    queryKey: ['attendance-today'],
+    queryFn: () => http.get('/attendance/today'),
+    enabled: eligible,
+  });
+  if (!API_MODE) return demoRole === 'Employee';
+  return eligible && today.data?.canClock === true;
 };
 
 interface ClockState {
@@ -53,6 +63,8 @@ interface ClockState {
   hours: number;
   shiftLabel: string;
   locationLabel: string;
+  /** the backend confirmed this account may record attendance (has an employee profile) */
+  canClock: boolean;
   clockIn: () => void;
   clockOut: () => void;
   busyIn: boolean;
@@ -63,6 +75,8 @@ interface TodayPayload {
   record: { id: string; checkIn: string | null; checkOut: string | null; hours: number; status: string } | null;
   shift: { name: string; start: string; end: string; grace: number } | null;
   branch: string | null;
+  /** server-side eligibility, from the linked employee profile */
+  canClock?: boolean;
 }
 
 /** Browser geolocation, best effort (never blocks the punch). */
@@ -87,6 +101,7 @@ function useApiClock(): ClockState {
         queryClient.setQueryData<TodayPayload>(['attendance-today'], (prev) => ({
           shift: prev?.shift ?? null,
           branch: prev?.branch ?? null,
+          canClock: prev?.canClock,
           record: data.record,
         }));
         void queryClient.invalidateQueries({ queryKey: ['records', 'attendance'] });
@@ -108,6 +123,8 @@ function useApiClock(): ClockState {
     hours: today.data?.record?.hours ?? 0,
     shiftLabel: shift ? `${shift.name} · ${shift.start}–${shift.end}` : 'No shift assigned',
     locationLabel: `${today.data?.branch ?? 'Your branch'} · location captured on punch when allowed`,
+    // only the backend can enable the buttons; while it answers (or if it fails) they stay off
+    canClock: today.data?.canClock === true,
     clockIn: () => clockIn.mutate(),
     clockOut: () => clockOut.mutate(),
     busyIn: clockIn.isPending,
@@ -136,6 +153,7 @@ function useMockClock(): ClockState {
     hours: Number(record?.hours ?? 0),
     shiftLabel: shift ? `${String(shift.shift)} · ${String(shift.hours)}` : 'General shift · 09:00–18:00',
     locationLabel: 'Bengaluru HQ · GPS captured on punch',
+    canClock: true,
     busyIn: create.isPending,
     busyOut: update.isPending,
     clockIn: () => {
@@ -263,18 +281,23 @@ function ClockPanelInner({ compact = false }: { compact?: boolean }) {
         {timeBox('Clock out', checkOut, 'var(--dg)')}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Button icon={<LogIn size={14} />} onClick={clockInNow} disabled={clockedIn || busy}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Button icon={<LogIn size={14} />} onClick={clockInNow} disabled={!clock.canClock || clockedIn || busy}>
           {create.isPending ? 'Clocking in…' : 'Clock in'}
         </Button>
         <Button
           variant={clockedIn && !clockedOut ? 'primary' : 'ghost'}
           icon={<LogOut size={14} />}
           onClick={clockOutNow}
-          disabled={!clockedIn || clockedOut || busy}
+          disabled={!clock.canClock || !clockedIn || clockedOut || busy}
         >
           {update.isPending ? 'Clocking out…' : 'Clock out'}
         </Button>
+        {!clock.canClock ? (
+          <small style={{ fontSize: 11, color: 'var(--mut)' }}>
+            Attendance is only recorded for accounts with an employee profile.
+          </small>
+        ) : null}
       </div>
     </div>
   );

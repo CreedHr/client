@@ -1,9 +1,11 @@
-import { Bell, LogOut, Menu, Moon, PanelLeftClose, Search, Sun } from 'lucide-react';
+import { useState } from 'react';
+import { Bell, LogOut, Menu, Moon, Search, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ACCENTS, DEFAULT_ACCENT, useUiStore } from '@/store/ui';
 import { API_MODE, useAuthStore } from '@/store/auth';
 import { ROLES } from '@/types';
+import { errorMessage } from '@/lib/http';
 import { Avatar } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { strings } from '@/lib/strings';
@@ -17,15 +19,36 @@ export function Topbar() {
     resetAccent,
     role,
     setRole,
-    toggleRail,
     setDrawer,
     setPaletteOpen,
   } = useUiStore();
   const { push } = useToast();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const switchRole = useAuthStore((s) => s.switchRole);
+  const [switching, setSwitching] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  const roles = user?.roles ?? [];
+  const activeRole = user?.activeRole ?? user?.type ?? '';
+
+  /** Switch mode: server first, then a fresh permission matrix, then the dashboard. */
+  const changeRole = async (name: string) => {
+    const label = roles.find((role) => role.name === name)?.label ?? name;
+    setSwitching(true);
+    try {
+      await switchRole(name);
+      // drop every cached query of the previous role before rendering the new one
+      queryClient.clear();
+      navigate('/', { replace: true });
+      push(`Switched to ${label} role`);
+    } catch (error) {
+      push(errorMessage(error, 'Could not switch role'), 'error');
+    } finally {
+      setSwitching(false);
+    }
+  };
 
   return (
     <header className="top">
@@ -88,22 +111,36 @@ export function Topbar() {
           <s className="dot" />
         </button>
 
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Collapse sidebar"
-          title="Collapse sidebar"
-          onClick={toggleRail}
-        >
-          <PanelLeftClose />
-        </button>
-
         {API_MODE ? (
           <div className="user-chip">
+            {roles.length > 1 ? (
+              <select
+                className="role-select"
+                aria-label="Switch role"
+                title="Switch role"
+                value={activeRole}
+                disabled={switching}
+                onChange={(event) => void changeRole(event.target.value)}
+                style={{
+                  background: 'var(--card)',
+                  border: '1px solid var(--bd)',
+                  borderRadius: 'var(--rs)',
+                  padding: '0 10px',
+                  cursor: switching ? 'progress' : 'pointer',
+                  maxWidth: 170,
+                }}
+              >
+                {roles.map((role) => (
+                  <option key={role.name} value={role.name}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <button
               type="button"
               className="user-chip"
-              title="My profile"
+              title={user ? `${user.name} · ${user.email}` : 'My profile'}
               aria-label="My profile"
               onClick={() => navigate('/profile')}
               style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', textAlign: 'left' }}

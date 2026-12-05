@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, LayoutDashboard, RotateCcw, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, LayoutDashboard, PanelLeftClose, PanelLeftOpen, RotateCcw, Search } from 'lucide-react';
 import { groupsForRole } from '@/lib/nav';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useUiStore } from '@/store/ui';
@@ -44,6 +44,8 @@ const SideLink = ({ item, onNavigate }: { item: LinkSpec; onNavigate: () => void
 export function Sidebar() {
   const { can, role } = usePermissions();
   const setDrawer = useUiStore((s) => s.setDrawer);
+  const rail = useUiStore((s) => s.rail);
+  const toggleRail = useUiStore((s) => s.toggleRail);
   const navigate = useNavigate();
   const { push } = useToast();
   const [query, setQuery] = useState('');
@@ -79,6 +81,15 @@ export function Sidebar() {
           <b>Career Creed HR</b>
           <small>HR SERVICES</small>
         </div>
+        <button
+          type="button"
+          className="nav-toggle only-desktop"
+          aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={toggleRail}
+        >
+          {rail ? <PanelLeftOpen /> : <PanelLeftClose />}
+        </button>
       </div>
 
       <div className="org">
