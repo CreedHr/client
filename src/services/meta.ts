@@ -16,6 +16,7 @@ export interface ServerField {
   help?: string;
   placeholder?: string;
   default?: string;
+  section?: string;
 }
 
 /** A row action the server offers (reset password, approve, login as…). */
@@ -28,9 +29,38 @@ export interface RowAction {
   fields: FieldDef[];
 }
 
+/** A company-defined custom field (Form Fields page). Values come back on rows under `key`. */
+export interface CustomField {
+  key: string;
+  label: string;
+  type: FieldDef['type'];
+  options: string[];
+  required: boolean;
+  active: boolean;
+  showInTable: boolean;
+  help: string | null;
+  placeholder: string | null;
+  validation: { min?: number; max?: number; pattern?: string; message?: string };
+  sortOrder: number;
+}
+
+/** Company override of a built-in field. */
+export interface FieldSetting {
+  label: string | null;
+  required: boolean;
+  active: boolean;
+}
+
 /** GET /api/v1/modules/{module}/meta */
 export interface ModuleMeta {
   key: ModuleKey;
+  /** field-level security: fields this role may not see */
+  hidden?: string[];
+  /** visible but never written by this caller (field security, masked sensitive data) */
+  locked?: string[];
+  customFields?: CustomField[];
+  fieldSettings?: Record<string, FieldSetting>;
+  configurable?: boolean;
   statuses: string[];
   statusEditable: boolean;
   options: Record<string, string[]>;
@@ -57,7 +87,50 @@ export const toFieldDef = (field: ServerField): FieldDef => {
     help: field.help,
     placeholder: field.placeholder,
     defaultValue: field.default,
+    section: field.section,
   };
+};
+
+/** Custom field → FieldDef (switch fields keep Yes/No values like server switches). */
+export const customToFieldDef = (field: CustomField): FieldDef => ({
+  key: field.key,
+  label: field.label,
+  type: field.type,
+  required: field.required,
+  options: field.options,
+  inTable: field.showInTable,
+  help: field.help ?? undefined,
+  placeholder: field.placeholder ?? undefined,
+  pattern: field.validation?.pattern,
+  patternMessage: field.validation?.message,
+});
+
+/**
+ * Apply the company's form configuration and the role's field security to a field list:
+ * hidden and disabled fields go, renamed / required overrides apply, custom fields are appended.
+ */
+export const applyFormConfig = (fields: FieldDef[], data: ModuleMeta, appendCustom: boolean): FieldDef[] => {
+  const hidden = new Set(data.hidden ?? []);
+  const settings = data.fieldSettings ?? {};
+  const out = fields
+    .filter((field) => !hidden.has(field.key) && settings[field.key]?.active !== false)
+    .map((field) => {
+      const setting = settings[field.key];
+      if (!setting) return field;
+      return {
+        ...field,
+        label: setting.label || field.label,
+        required: setting.required,
+        requiredOn: setting.required ? field.requiredOn : undefined,
+      };
+    });
+  if (!appendCustom) return out;
+  const known = new Set(out.map((field) => field.key));
+  const custom = (data.customFields ?? []).filter((field) => !known.has(field.key)).map(customToFieldDef);
+  // keep status last, as in every registry form
+  const statusIndex = out.findIndex((field) => field.key === 'status');
+  if (statusIndex === -1) return [...out, ...custom];
+  return [...out.slice(0, statusIndex), ...custom, ...out.slice(statusIndex)];
 };
 
 export interface ResolvedModule extends ModuleConfig {
@@ -114,13 +187,15 @@ export function useModuleConfig(module: ModuleKey): ResolvedModule {
 
   return {
     ...base,
-    fields,
+    fields: applyFormConfig(fields, data, true),
     statuses: data.statuses.length ? data.statuses : base.statuses,
     serverCan: data.can,
     statusEditable: data.statusEditable,
     suggestions,
     readonlyKeys: data.readonly,
-    formFields: data.form ? data.form.map(toFieldDef) : null,
+    formFields: data.form
+      ? applyFormConfig(data.form.map(toFieldDef), data, true).filter((field) => !(data.locked ?? []).includes(field.key))
+      : null,
     rowActions: (data.actions ?? []).map((action) => ({ ...action, fields: action.fields.map(toFieldDef) })),
     dateFilter: data.dateFilter ?? null,
   };

@@ -41,6 +41,8 @@ const createApiService = <T extends HrRecord>(module: ModuleKey): CrudService<T>
         pageSize: params.pageSize ?? PAGE_SIZE,
         sortBy: params.sortBy,
         sortDir: params.sortBy ? params.sortDir : undefined,
+        employeeUserId: params.employeeUserId,
+        parentId: params.parentId,
       }),
     get: (id: string) => http.get<T>(`${base}/${encodeURIComponent(id)}`),
     create: (input: Partial<T>) => http.post<T>(base, input),

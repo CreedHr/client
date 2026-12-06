@@ -21,7 +21,15 @@ const IntegrationsPage = lazy(() => import('@/features/integrations/Integrations
 const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
+const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
+const OnboardingPortalPage = lazy(() => import('@/features/onboarding/OnboardingPortalPage'));
 const ProfilePage = lazy(() => import('@/features/account/ProfilePage'));
+const FormFieldsPage = lazy(() => import('@/features/userAdmin/FormFieldsPage'));
+const SecurityPage = lazy(() => import('@/features/userAdmin/SecurityPage'));
+const AuditLogsPage = lazy(() => import('@/features/userAdmin/AuditLogsPage'));
+const SupportAccessPage = lazy(() => import('@/features/userAdmin/SupportAccessPage'));
+const OrgSetupPage = lazy(() => import('@/features/organization/OrgSetupPage'));
+const OrgChartPage = lazy(() => import('@/features/organization/OrgChartPage'));
 
 const Fallback = () => (
   <div className="card" style={{ marginTop: 20 }}>
@@ -70,6 +78,9 @@ const RequireAuth = ({ children }: { children: ReactNode }) => {
 export const router = createBrowserRouter([
   { path: '/login', element: page(<LoginPage />) },
   { path: '/register', element: page(<RegisterPage />) },
+  { path: '/reset-password', element: page(<ResetPasswordPage />) },
+  // candidate pre-boarding portal: public, the personal link is the credential
+  { path: '/onboarding/:token', element: page(<OnboardingPortalPage />) },
   {
     path: '/',
     element: (
@@ -87,6 +98,30 @@ export const router = createBrowserRouter([
       {
         path: 'roles',
         element: <Guard module="roles">{page(<RolesPage />)}</Guard>,
+      },
+      {
+        path: 'form-fields',
+        element: <Guard module="formFields">{page(<FormFieldsPage />)}</Guard>,
+      },
+      {
+        path: 'security',
+        element: <Guard module="security">{page(<SecurityPage />)}</Guard>,
+      },
+      {
+        path: 'audit-logs',
+        element: <Guard module="auditLogs">{page(<AuditLogsPage />)}</Guard>,
+      },
+      {
+        path: 'support-access',
+        element: <Guard module="supportAccess">{page(<SupportAccessPage />)}</Guard>,
+      },
+      {
+        path: 'organization',
+        element: <Guard module="orgSetup">{page(<OrgSetupPage />)}</Guard>,
+      },
+      {
+        path: 'org-chart',
+        element: <Guard module="orgChart">{page(<OrgChartPage />)}</Guard>,
       },
       {
         path: 'plans',

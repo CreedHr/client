@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { SkeletonRows } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { errorMessage, http } from '@/lib/http';
+import { RoleFieldAccess } from '@/features/roles/RoleFieldAccess';
 
 interface ApiRole {
   id: number;
@@ -222,6 +223,11 @@ export default function ApiRolesPage() {
               })}
             </div>
           </Card>
+          {selected !== NEW && current && !readOnly ? (
+            <div style={{ gridColumn: '-2 / -1' }}>
+              <RoleFieldAccess key={current.id} roleId={current.id} roleLabel={current.label} />
+            </div>
+          ) : null}
         </div>
       )}
     </div>

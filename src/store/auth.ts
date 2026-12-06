@@ -70,7 +70,7 @@ interface ModulesPayload {
 }
 
 /** Returned by the Companies "Login as company" action. */
-export type ImpersonationPayload = MePayload & { token: string };
+export type ImpersonationPayload = MePayload & { token: string; support?: boolean; supportUntil?: string };
 
 interface Session {
   token: string;
@@ -87,6 +87,8 @@ interface AuthState {
   pages: PageAccess;
   /** the super admin's own session while acting as a company */
   impersonator: Session | null;
+  /** end of the client-granted platform support session (null for other sign-ins) */
+  supportUntil: string | null;
   login: (email: string, password: string) => Promise<void>;
   /** public company sign-up; resolves to a message when email verification is required (no session yet) */
   register: (input: RegisterInput) => Promise<{ verify: boolean; message?: string }>;
@@ -120,6 +122,7 @@ export const useAuthStore = create<AuthState>()(
       access: {},
       pages: {},
       impersonator: null,
+      supportUntil: null,
       async register(input) {
         const data = await http.post<(MePayload & { token: string }) | { verify: true; message: string }>('/auth/register', input, { auth: false });
         if ('verify' in data) return { verify: true, message: data.message };
@@ -190,6 +193,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return;
         set({
           impersonator: impersonator ?? { token, user, company, access },
+          supportUntil: payload.supportUntil ?? null,
           token: payload.token,
           user: payload.user,
           company: payload.company,
@@ -211,7 +215,7 @@ export const useAuthStore = create<AuthState>()(
           return;
         }
         lastRefresh = 0;
-        set({ ...original, impersonator: null });
+        set({ ...original, impersonator: null, supportUntil: null });
         void get().refresh().catch(() => undefined);
       },
     }),
@@ -224,7 +228,7 @@ configureHttp({
   onUnauthorized: () => {
     const state = useAuthStore.getState();
     // an impersonation token got revoked (company disabled…): fall back to the super admin
-    if (state.impersonator) useAuthStore.setState({ ...state.impersonator, impersonator: null });
+    if (state.impersonator) useAuthStore.setState({ ...state.impersonator, impersonator: null, supportUntil: null });
     else state.clear();
   },
 });

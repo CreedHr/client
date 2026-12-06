@@ -10,6 +10,7 @@ export const isOn = (value: string | undefined): boolean =>
 
 /** Field visible for this mode and the current values (create/edit-only, showIf). */
 export const isVisible = (field: FieldDef, values: FormState, editing: boolean): boolean => {
+  if (field.tableOnly) return false;
   if (field.mode === 'create' && editing) return false;
   if (field.mode === 'edit' && !editing) return false;
   if (!field.showIf) return true;
@@ -52,6 +53,14 @@ export const validate = (fields: FieldDef[], values: FormState, editing: boolean
     if ((field.type === 'number' || field.type === 'money') && Number.isNaN(Number(value))) errors[field.key] = 'Enter a number';
     if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) errors[field.key] = 'Enter a valid email';
     if (field.type === 'password' && value.length < 8) errors[field.key] = 'At least 8 characters';
+    if (field.type === 'tel' && field.key.startsWith('cf_') && !/^\+?[0-9][0-9\s-]{6,18}$/.test(value)) errors[field.key] = 'Enter a valid phone number';
+    if (field.pattern) {
+      try {
+        if (!new RegExp(field.pattern, 'u').test(value)) errors[field.key] = field.patternMessage || 'Invalid format';
+      } catch {
+        // an invalid pattern is rejected by the server when the field is saved
+      }
+    }
   });
   return errors;
 };

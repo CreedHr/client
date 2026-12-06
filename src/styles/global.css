@@ -1294,6 +1294,18 @@ input[type='checkbox'] {
   margin-left: auto;
 }
 
+/* inline selects in table cells (role field access) */
+.tbl select {
+  height: 32px;
+  background: var(--card);
+  color: inherit;
+  border: 1px solid var(--bd);
+  border-radius: var(--rs);
+  padding: 0 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
 select option {
   color: #111;
   background: #fff;
@@ -2421,4 +2433,284 @@ select option {
 
 .perm-head input {
   accent-color: var(--ac);
+}
+
+/* Organization Setup: master cards and org chart tree */
+.org-masters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.org-master {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.org-master-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.org-master-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.org-master-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--rs);
+  background: var(--hover);
+  color: var(--ac);
+}
+
+.org-master-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.org-master-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ac);
+  font-weight: 600;
+}
+
+.org-tree,
+.org-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.org-tree {
+  padding: 8px 16px 16px;
+}
+
+.org-tree ul {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px dashed var(--bd);
+}
+
+.org-node {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  margin: 6px 0;
+  border: 1px solid var(--bd);
+  border-radius: var(--rs);
+  background: var(--card);
+  max-width: 560px;
+}
+
+.org-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  cursor: pointer;
+}
+
+.org-count {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+/* server forms: heading that starts a group of fields */
+.form-grid .form-section {
+  grid-column: 1 / -1;
+  margin: 10px 0 -4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bd);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+.form-grid .form-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* employee profile tabs and timeline */
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 10px;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--bd);
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 12px 12px;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ac);
+}
+
+.timeline li.upcoming::before {
+  background: var(--card);
+  border: 2px solid var(--ac);
+}
+
+.timeline small {
+  color: var(--mut);
+  font-size: 11.5px;
+}
+
+/* candidate pre-boarding portal (public page) */
+.portal {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 18px 60px;
+}
+
+.portal-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.portal-head h1 {
+  margin: 4px 0;
+  font-size: 24px;
+}
+
+.portal-head p {
+  margin: 0;
+}
+
+.portal-progress {
+  min-width: 140px;
+  text-align: right;
+}
+
+.portal-progress b {
+  font: 600 22px / 1 var(--mono);
+}
+
+.portal-msg {
+  border-radius: var(--rs);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--bd);
+}
+
+.portal-msg.ok {
+  border-color: #10b981;
+}
+
+.portal-msg.error {
+  border-color: #ef4444;
+}
+
+.portal-step {
+  margin-bottom: 16px;
+}
+
+.portal-step h3 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.portal-step fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+
+.portal-step legend {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mut);
+  margin-bottom: 8px;
+}
+
+.portal-sign {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.portal-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.portal-tasks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--bd);
+}
+
+.portal-dot {
+  color: var(--mut);
+  margin-top: 2px;
+}
+
+.portal-dot.verified,
+.portal-dot.done,
+.portal-dot.submitted {
+  color: #10b981;
+}
+
+.portal-dot.rejected {
+  color: #ef4444;
+}
+
+.portal-upload {
+  cursor: pointer;
+}
+
+.portal-submit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }

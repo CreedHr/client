@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Modal } from '@/components/ui/overlay';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -24,18 +24,22 @@ export function ModuleForm({
   record,
   onClose,
   onSaved,
+  defaults,
 }: {
   module: ModuleKey;
   open: boolean;
   record: HrRecord | null;
   onClose: () => void;
   onSaved: () => void;
+  /** fixed values for new records (e.g. the employee of a profile section); their fields are not shown */
+  defaults?: Record<string, string>;
 }) {
   const config = useModuleConfig(module);
   const editing = Boolean(record);
-  const fields: FieldDef[] =
+  const fields: FieldDef[] = (
     config.formFields ??
-    config.fields.filter((field) => !config.readonlyKeys.includes(field.key) && (field.key !== 'status' || config.statusEditable));
+    config.fields.filter((field) => !config.readonlyKeys.includes(field.key) && (field.key !== 'status' || config.statusEditable))
+  ).filter((field) => !(defaults && field.key in defaults));
   const fieldsKey = fields.map((field) => `${field.key}:${(field.options ?? []).length}`).join('|');
   const create = useCreateRecord(module);
   const update = useUpdateRecord(module);
@@ -110,7 +114,7 @@ export function ModuleForm({
         await update.mutateAsync({ id: record.id, patch: payload });
         push(`${strings.recordUpdated} · ${record.id}`);
       } else {
-        await create.mutateAsync(payload);
+        await create.mutateAsync({ ...defaults, ...payload });
         push(strings.recordAdded);
       }
       onSaved();
@@ -155,17 +159,19 @@ export function ModuleForm({
           {fields
             .filter((field) => isVisible(field, values, editing))
             .map((field) => (
-              <FieldControl
-                key={field.key}
-                id={`${module}-${field.key}`}
-                field={field}
-                value={values[field.key] ?? ''}
-                onChange={(value) => set(field.key, value)}
-                error={errors[field.key]}
-                required={isRequired(field, editing)}
-                suggestions={config.suggestions[field.key]}
-                editing={editing}
-              />
+              <Fragment key={field.key}>
+                {field.section ? <h4 className="form-section">{field.section}</h4> : null}
+                <FieldControl
+                  id={`${module}-${field.key}`}
+                  field={field}
+                  value={values[field.key] ?? ''}
+                  onChange={(value) => set(field.key, value)}
+                  error={errors[field.key]}
+                  required={isRequired(field, editing)}
+                  suggestions={config.suggestions[field.key]}
+                  editing={editing}
+                />
+              </Fragment>
             ))}
         </div>
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />

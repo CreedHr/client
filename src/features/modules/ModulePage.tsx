@@ -11,6 +11,10 @@ import { DataTable, type DataColumn } from '@/components/data/DataTable';
 import { ModuleForm } from '@/features/modules/ModuleForm';
 import { actionIcon, actionsFor, RowActionButtons, useRowActions } from '@/features/modules/RowActions';
 import { DetailExtras, ModuleExtras, RecruitmentKanban } from '@/features/modules/extras';
+import { EmployeeProfile } from '@/features/employees/EmployeeProfile';
+import { UploadDocumentDialog } from '@/features/employees/UploadDocumentDialog';
+import { OnboardingTasksPanel } from '@/features/onboarding/OnboardingTasksPanel';
+import { API_MODE } from '@/store/auth';
 import { useModuleConfig } from '@/services/meta';
 import { errorMessage } from '@/lib/http';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -32,6 +36,7 @@ export function ModulePage({ module }: { module: ModuleKey }) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<{ by?: string; dir?: 'asc' | 'desc' }>({});
   const [formOpen, setFormOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [editing, setEditing] = useState<HrRecord | null>(null);
   const [detail, setDetail] = useState<HrRecord | null>(null);
   const [pendingDelete, setPendingDelete] = useState<HrRecord | null>(null);
@@ -250,10 +255,11 @@ export function ModulePage({ module }: { module: ModuleKey }) {
               icon={<Plus size={15} />}
               onClick={() => {
                 setEditing(null);
-                setFormOpen(true);
+                if (module === 'employeeDocuments') setUploadOpen(true);
+                else setFormOpen(true);
               }}
             >
-              Add
+              {module === 'employeeDocuments' ? 'Upload' : 'Add'}
             </Button>
           ) : (
             <Button
@@ -298,6 +304,8 @@ export function ModulePage({ module }: { module: ModuleKey }) {
           />
         )}
       </Card>
+
+      {module === 'employeeDocuments' ? <UploadDocumentDialog open={uploadOpen} onClose={() => setUploadOpen(false)} /> : null}
 
       <ModuleForm
         module={module}
@@ -380,6 +388,9 @@ export function ModulePage({ module }: { module: ModuleKey }) {
             ) : null}
 
             {config.rowActions.length ? null : <DetailExtras module={module} row={detail} onPatch={patchDetail} />}
+
+            {module === 'employees' && API_MODE ? <EmployeeProfile row={detail} /> : null}
+            {module === 'onboarding' && API_MODE ? <OnboardingTasksPanel row={detail} /> : null}
 
             {module === 'payroll' ? (
               <button

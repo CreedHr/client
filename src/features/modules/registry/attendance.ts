@@ -40,6 +40,8 @@ export const attendanceModules: ModuleConfig[] = [
       { key: 'checkIn', label: 'Check-in', type: 'text', inTable: true },
       { key: 'checkOut', label: 'Check-out', type: 'text', inTable: true },
       { key: 'hours', label: 'Hours', type: 'number', inTable: true },
+      // where the employee clocked in (GPS from the clock card / mobile app); read-only
+      { key: 'location', label: 'Clock-in location', type: 'text', inTable: true, tableOnly: true },
       { key: 'status', label: 'Status', type: 'select', options: ['Present', 'Late', 'Absent'] },
     ],
   },

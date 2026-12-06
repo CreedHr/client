@@ -32,7 +32,7 @@ export const actionsFor = (row: HrRecord, actions: RowAction[]): RowAction[] => 
 interface ActionResult {
   message?: string;
   row: HrRecord | null;
-  data?: { impersonate?: ImpersonationPayload; download?: string };
+  data?: { impersonate?: ImpersonationPayload; download?: string; fileName?: string };
 }
 
 /**
@@ -68,7 +68,7 @@ export function useRowActions(module: ModuleKey, onRowUpdated?: (row: HrRecord |
       }
       if (result.data?.download) {
         const name = String(row.payslipNumber ?? row.name ?? row.id);
-        await http.download(result.data.download, `${name}.pdf`);
+        await http.download(result.data.download, result.data.fileName || `${name}.pdf`);
         push(`${action.label}: ${name}`);
         return;
       }

@@ -17,6 +17,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const impersonator = useAuthStore((s) => s.impersonator);
+  const supportUntil = useAuthStore((s) => s.supportUntil);
   const actingAs = useAuthStore((s) => s.user);
   const stopImpersonation = useAuthStore((s) => s.stopImpersonation);
   const planExpired = useAuthStore((s) => Boolean(s.company?.planExpired) && s.user?.role !== 'Super Admin');
@@ -48,7 +49,16 @@ export function AppShell() {
         {impersonator ? (
           <div className="impersonation-bar" role="status">
             <span>
-              Signed in as <b>{actingAs?.name}</b> (company) from the super admin account {impersonator.user?.email}.
+              {supportUntil ? (
+                <>
+                  Platform support session in <b>{actingAs?.name}</b> until {new Date(supportUntil).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.
+                  Sensitive data is masked, files and exports are blocked, and every action is shown in the client&apos;s audit log.
+                </>
+              ) : (
+                <>
+                  Signed in as <b>{actingAs?.name}</b> (company) from the super admin account {impersonator.user?.email}.
+                </>
+              )}
             </span>
             <Button
               size="sm"
@@ -59,7 +69,7 @@ export function AppShell() {
                 });
               }}
             >
-              Return to super admin
+              End session
             </Button>
           </div>
         ) : null}

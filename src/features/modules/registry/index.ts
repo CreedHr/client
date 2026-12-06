@@ -1,8 +1,8 @@
-import { CalendarDays, CreditCard, Images, LayoutDashboard, Plug, Settings, ShieldCheck, Globe } from 'lucide-react';
+import { CalendarDays, CreditCard, GitFork, LifeBuoy, Images, LayoutDashboard, LayoutGrid, ListChecks, LockKeyhole, Plug, ScrollText, Settings, ShieldCheck, Globe } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { ModuleKey } from '@/types';
+import type { ModuleKey, PageKey } from '@/types';
 import type { ModuleConfig } from '@/features/modules/registry/types';
-import { organizationModules, peopleModules } from '@/features/modules/registry/people';
+import { employeeMasterModules, organizationModules, peopleModules } from '@/features/modules/registry/people';
 import { lifecycleModules } from '@/features/modules/registry/lifecycle';
 import { attendanceModules } from '@/features/modules/registry/attendance';
 import { payrollModules } from '@/features/modules/registry/payroll';
@@ -16,6 +16,7 @@ export type ExtraKind = ModuleKey;
 
 const ALL_MODULES: ModuleConfig[] = [
   ...peopleModules,
+  ...employeeMasterModules,
   ...organizationModules,
   ...lifecycleModules,
   ...attendanceModules,
@@ -41,7 +42,7 @@ export interface NavItem {
   path: string;
   label: string;
   icon: LucideIcon;
-  module: ModuleKey | 'roles' | 'plans' | 'settings' | 'mediaLibrary' | 'calendar' | 'admin' | 'integrations';
+  module: ModuleKey | PageKey;
 }
 
 export interface NavGroup {
@@ -71,14 +72,38 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'people',
     label: 'People',
     items: [
-      ...nav(['users', 'staff', 'employees']),
+      ...nav(['users', 'staff', 'employees', 'jobChanges', 'employeeSkills', 'numberingSeries']),
       { path: '/roles', label: 'Roles & Permissions', icon: ShieldCheck, module: 'roles' },
+      { path: '/form-fields', label: 'Form Fields', icon: ListChecks, module: 'formFields' },
+      { path: '/security', label: 'Security Policy', icon: LockKeyhole, module: 'security' },
+      { path: '/support-access', label: 'Support Access', icon: LifeBuoy, module: 'supportAccess' },
+      { path: '/audit-logs', label: 'Audit Logs', icon: ScrollText, module: 'auditLogs' },
     ],
   },
   {
     id: 'organization',
     label: 'Organization',
-    items: nav(['branches', 'departments', 'designations', 'documentTypes', 'holidays', 'announcements']),
+    items: [
+      { path: '/organization', label: 'Organization Setup', icon: LayoutGrid, module: 'orgSetup' },
+      { path: '/org-chart', label: 'Org Chart', icon: GitFork, module: 'orgChart' },
+      ...nav([
+        'legalEntities',
+        'branches',
+        'businessUnits',
+        'departments',
+        'designations',
+        'positions',
+        'grades',
+        'jobLevels',
+        'jobFamilies',
+        'employmentTypes',
+        'costCentres',
+        'employmentRules',
+        'documentTypes',
+        'holidays',
+        'announcements',
+      ]),
+    ],
   },
   {
     id: 'lifecycle',
@@ -128,6 +153,8 @@ export const NAV_GROUPS: NavGroup[] = [
       'applications',
       'interviews',
       'offers',
+      'onboarding',
+      'onboardingTasks',
       'candidateOnboarding',
       'campusDrives',
       'jobCategories',
@@ -180,7 +207,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'documents',
     label: 'Documents',
-    items: nav(['documents', 'documentCategories', 'documentAcknowledgments', 'documentTemplates']),
+    items: nav(['employeeDocuments', 'letters', 'letterTemplates', 'documents', 'documentCategories', 'documentAcknowledgments', 'documentTemplates']),
   },
   {
     id: 'business',

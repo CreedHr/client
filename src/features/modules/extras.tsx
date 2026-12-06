@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { EmployeeDocumentsSummary, LetterTemplatesHelp } from '@/features/employees/DocumentExtras';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -880,6 +881,8 @@ export function ModuleExtras({ module }: { module: ModuleKey }) {
   // API mode: approvals run through server row actions (they also assign plans, etc.)
   if (API_MODE && (module === 'referral' || module === 'payoutRequests')) return <ReferralSummary />;
   if (API_MODE && (module === 'planOrders' || module === 'planRequests')) return null;
+  if (API_MODE && module === 'employeeDocuments') return <EmployeeDocumentsSummary />;
+  if (API_MODE && module === 'letterTemplates') return <LetterTemplatesHelp />;
   switch (module) {
     case 'employees':
       return <EmployeesExtras />;

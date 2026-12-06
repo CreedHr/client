@@ -63,6 +63,8 @@ interface ClockState {
   hours: number;
   shiftLabel: string;
   locationLabel: string;
+  /** map link for the point captured at the last punch, when there is one */
+  locationHref?: string;
   /** the backend confirmed this account may record attendance (has an employee profile) */
   canClock: boolean;
   clockIn: () => void;
@@ -72,23 +74,76 @@ interface ClockState {
 }
 
 interface TodayPayload {
-  record: { id: string; checkIn: string | null; checkOut: string | null; hours: number; status: string } | null;
+  record: {
+    id: string;
+    checkIn: string | null;
+    checkOut: string | null;
+    /** absolute ISO timestamps; checkIn/checkOut are server-clock HH:MM */
+    checkInAt?: string | null;
+    checkOutAt?: string | null;
+    hours: number;
+    status: string;
+    checkInLocation?: string | null;
+    checkOutLocation?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  } | null;
   shift: { name: string; start: string; end: string; grace: number } | null;
   branch: string | null;
   /** server-side eligibility, from the linked employee profile */
   canClock?: boolean;
 }
 
-/** Browser geolocation, best effort (never blocks the punch). */
-const currentPosition = (): Promise<{ latitude?: number; longitude?: number }> =>
+interface Position {
+  latitude?: number;
+  longitude?: number;
+  location?: string;
+  /** why there is no point, for the toast */
+  problem?: string;
+}
+
+const fixed = (value: number) => value.toFixed(5);
+
+/**
+ * Browser geolocation, best effort (never blocks the punch). The old version gave up after 4s,
+ * which is often before a phone gets a fix, so most punches were saved without a location.
+ */
+const currentPosition = (): Promise<Position> =>
   new Promise((resolve) => {
-    if (!('geolocation' in navigator)) return resolve({});
+    if (!window.isSecureContext || !('geolocation' in navigator)) {
+      return resolve({ problem: 'this browser cannot share location' });
+    }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-      () => resolve({}),
-      { timeout: 4000, maximumAge: 60000 },
+      (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        resolve({
+          latitude,
+          longitude,
+          location: `${fixed(latitude)}, ${fixed(longitude)} (±${Math.round(accuracy)} m)`,
+        });
+      },
+      (error) =>
+        resolve({
+          problem:
+            error.code === error.PERMISSION_DENIED
+              ? 'location permission is blocked. Allow it in the browser to record where you punch'
+              : 'your location could not be found',
+        }),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
     );
   });
+
+/** HH:MM in the viewer's own timezone, from the server's absolute timestamp. */
+const localTime = (iso: string | null | undefined, fallback: string | null | undefined): string => {
+  if (iso) {
+    const date = new Date(iso);
+    if (!Number.isNaN(date.getTime())) return hhmm(date);
+  }
+  return fallback ?? '';
+};
+
+const mapLink = (latitude: number, longitude: number) =>
+  `https://www.google.com/maps?q=${fixed(latitude)},${fixed(longitude)}`;
 
 function useApiClock(): ClockState {
   const { push } = useToast();
@@ -96,8 +151,12 @@ function useApiClock(): ClockState {
   const today = useQuery<TodayPayload>({ queryKey: ['attendance-today'], queryFn: () => http.get('/attendance/today') });
 
   const punchOptions = (kind: 'in' | 'out') => ({
-      mutationFn: async () => http.post<{ record: TodayPayload['record'] }>(`/attendance/clock-${kind}`, await currentPosition()),
-      onSuccess: (data: { record: TodayPayload['record'] }) => {
+      mutationFn: async () => {
+        const { problem, ...position } = await currentPosition();
+        const data = await http.post<{ record: TodayPayload['record'] }>(`/attendance/clock-${kind}`, position);
+        return { ...data, problem };
+      },
+      onSuccess: (data: { record: TodayPayload['record']; problem?: string }) => {
         queryClient.setQueryData<TodayPayload>(['attendance-today'], (prev) => ({
           shift: prev?.shift ?? null,
           branch: prev?.branch ?? null,
@@ -105,11 +164,15 @@ function useApiClock(): ClockState {
           record: data.record,
         }));
         void queryClient.invalidateQueries({ queryKey: ['records', 'attendance'] });
+        const at = kind === 'in'
+          ? localTime(data.record?.checkInAt, data.record?.checkIn)
+          : localTime(data.record?.checkOutAt, data.record?.checkOut);
         push(
           kind === 'in'
-            ? `Clocked in at ${data.record?.checkIn ?? ''}`
-            : `Clocked out at ${data.record?.checkOut ?? ''} · ${data.record?.hours ?? 0}h recorded`,
+            ? `Clocked in at ${at}${data.problem ? '' : ' · location captured'}`
+            : `Clocked out at ${at} · ${data.record?.hours ?? 0}h recorded${data.problem ? '' : ' · location captured'}`,
         );
+        if (data.problem) push(`Punch saved without a location: ${data.problem}.`, 'error');
       },
       onError: (error: unknown) => push(errorMessage(error, `Could not clock ${kind}`), 'error'),
   });
@@ -117,12 +180,24 @@ function useApiClock(): ClockState {
   const clockOut = useMutation(punchOptions('out'));
 
   const shift = today.data?.shift;
+  const record = today.data?.record;
+  const hasPoint = record?.latitude != null && record?.longitude != null;
+  const where = record?.checkOutLocation || record?.checkInLocation
+    || (hasPoint ? `${fixed(record!.latitude!)}, ${fixed(record!.longitude!)}` : '');
+  // the employee's assigned office (employees.branch_id), not where they are right now
+  const office = today.data?.branch ? `Office: ${today.data.branch} · ` : '';
   return {
-    checkIn: today.data?.record?.checkIn ?? '',
-    checkOut: today.data?.record?.checkOut ?? '',
-    hours: today.data?.record?.hours ?? 0,
+    // shown in the viewer's timezone (the server clock may be UTC)
+    checkIn: localTime(record?.checkInAt, record?.checkIn),
+    checkOut: localTime(record?.checkOutAt, record?.checkOut),
+    hours: record?.hours ?? 0,
     shiftLabel: shift ? `${shift.name} · ${shift.start}–${shift.end}` : 'No shift assigned',
-    locationLabel: `${today.data?.branch ?? 'Your branch'} · location captured on punch when allowed`,
+    locationLabel: !record?.checkIn
+      ? `${office}your location is recorded when you clock in`
+      : where
+        ? `${office}punched from ${where}`
+        : `${office}no location recorded for this punch`,
+    locationHref: hasPoint ? mapLink(record!.latitude!, record!.longitude!) : undefined,
     // only the backend can enable the buttons; while it answers (or if it fails) they stay off
     canClock: today.data?.canClock === true,
     clockIn: () => clockIn.mutate(),
@@ -270,6 +345,11 @@ function ClockPanelInner({ compact = false }: { compact?: boolean }) {
         </small>
         <small style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5, color: 'var(--mut)', marginTop: 4 }}>
           <MapPin size={12} /> {clock.locationLabel}
+          {clock.locationHref ? (
+            <a href={clock.locationHref} target="_blank" rel="noreferrer" style={{ color: 'var(--ac)' }}>
+              View on map
+            </a>
+          ) : null}
         </small>
         <small style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5, color: 'var(--mut)', marginTop: 2 }}>
           <Timer size={12} /> One session per day · hours calculated on clock out

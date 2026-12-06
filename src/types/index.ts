@@ -29,6 +29,28 @@ export type ModuleKey =
   | 'branches'
   | 'departments'
   | 'designations'
+  | 'legalEntities'
+  | 'businessUnits'
+  | 'grades'
+  | 'jobFamilies'
+  | 'jobLevels'
+  | 'employmentTypes'
+  | 'costCentres'
+  | 'positions'
+  | 'employmentRules'
+  | 'employeeFamily'
+  | 'employeeEducation'
+  | 'employeeExperience'
+  | 'employeeCertifications'
+  | 'employeeSkills'
+  | 'emergencyContacts'
+  | 'jobChanges'
+  | 'numberingSeries'
+  | 'employeeDocuments'
+  | 'letterTemplates'
+  | 'letters'
+  | 'onboarding'
+  | 'onboardingTasks'
   | 'documentTypes'
   | 'holidays'
   | 'announcements'
@@ -120,7 +142,20 @@ export type ModuleKey =
   | 'webhooks';
 
 /** Pages that are bespoke UI rather than a generated CRUD table. */
-export type PageKey = 'roles' | 'plans' | 'settings' | 'mediaLibrary' | 'calendar' | 'admin' | 'integrations';
+export type PageKey =
+  | 'roles'
+  | 'plans'
+  | 'settings'
+  | 'mediaLibrary'
+  | 'calendar'
+  | 'admin'
+  | 'integrations'
+  | 'formFields'
+  | 'auditLogs'
+  | 'security'
+  | 'orgSetup'
+  | 'orgChart'
+  | 'supportAccess';
 
 export type AdminModuleKey = PageKey | 'roles' | 'plans';
 
@@ -170,6 +205,13 @@ export interface FieldDef {
   defaultValue?: string;
   /** select options with separate stored value and label */
   choices?: { value: string; label: string }[];
+  /** read-only column: shown in the table, never in the add/edit form */
+  tableOnly?: boolean;
+  /** server forms: heading shown above this field (starts a group of fields) */
+  section?: string;
+  /** company custom fields: regular expression the value must match */
+  pattern?: string;
+  patternMessage?: string;
 }
 
 export type ListParams = {
@@ -181,6 +223,10 @@ export type ListParams = {
   sortDir?: 'asc' | 'desc';
   dateFrom?: string;
   dateTo?: string;
+  /** profile sections: rows of one employee (users.id) */
+  employeeUserId?: string;
+  /** child rows of one parent record (onboarding tasks of a joiner) */
+  parentId?: string;
 };
 
 export type SortParams = {
