@@ -351,7 +351,7 @@ export type Plan = {
   seats?: number;
 };
 
-export type KpiIcon = 'users' | 'check' | 'leave' | 'briefcase';
+export type KpiIcon = 'users' | 'check' | 'leave' | 'briefcase' | 'clock';
 
 export type Kpi = {
   label: string;

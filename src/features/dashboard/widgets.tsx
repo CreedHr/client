@@ -1,4 +1,4 @@
-import { Briefcase, CalendarCheck, CalendarDays, TrendingUp, Users } from 'lucide-react';
+import { Briefcase, CalendarCheck, CalendarDays, Clock, TrendingUp, Users } from 'lucide-react';
 import type { Kpi } from '@/types';
 import { Card } from '@/components/ui/card';
 import { ToneTag } from '@/components/ui/badge';
@@ -25,6 +25,8 @@ const KPI_ICONS = {
   check: CalendarCheck,
   leave: CalendarDays,
   briefcase: Briefcase,
+  // the employee self dashboard sends 'clock' (late arrivals)
+  clock: Clock,
 };
 
 export function PulseWidget() {
@@ -84,7 +86,8 @@ export function KpiStrip() {
   return (
     <div className="kp">
       {KPIS.map((kpi: Kpi) => {
-        const Icon = KPI_ICONS[kpi.icon];
+        // fall back to the people icon if the server sends an icon we don't map yet
+        const Icon = KPI_ICONS[kpi.icon] ?? Users;
         return (
           <div className="kc" key={kpi.label}>
             <div className="ki">
