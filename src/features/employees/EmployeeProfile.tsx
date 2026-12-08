@@ -12,6 +12,7 @@ import { useRecords, useRemoveRecord } from '@/services/queries';
 import { ModuleForm } from '@/features/modules/ModuleForm';
 import { actionIcon, actionsFor, useRowActions } from '@/features/modules/RowActions';
 import { UploadDocumentDialog } from '@/features/employees/UploadDocumentDialog';
+import { EmployeeAttendanceCalendar } from '@/features/attendance/AttendanceTools';
 import type { HrRecord, ModuleKey } from '@/types';
 
 interface TimelineEvent {
@@ -22,9 +23,12 @@ interface TimelineEvent {
   upcoming: boolean;
 }
 
-const TABS: { key: 'timeline' | ModuleKey; label: string }[] = [
+const TABS: { key: 'timeline' | 'attendanceCal' | ModuleKey; label: string }[] = [
   { key: 'timeline', label: 'Timeline' },
+  { key: 'attendanceCal', label: 'Attendance' },
   { key: 'jobChanges', label: 'Job changes' },
+  { key: 'salaryRevisions', label: 'Salary' },
+  { key: 'performance', label: 'Performance' },
   { key: 'employeeDocuments', label: 'Documents' },
   { key: 'letters', label: 'Letters' },
   { key: 'employeeFamily', label: 'Family' },
@@ -44,7 +48,7 @@ const shortDate = (value: string) => {
 export function EmployeeProfile({ row }: { row: HrRecord }) {
   const { can } = usePermissions();
   const userId = String(row.userId ?? '');
-  const tabs = TABS.filter((tab) => tab.key === 'timeline' || can(tab.key as ModuleKey, 'read'));
+  const tabs = TABS.filter((tab) => tab.key === 'timeline' || tab.key === 'attendanceCal' || can(tab.key as ModuleKey, 'read'));
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('timeline');
   if (!userId) return null;
 
@@ -64,7 +68,7 @@ export function EmployeeProfile({ row }: { row: HrRecord }) {
           </button>
         ))}
       </div>
-      {tab === 'timeline' ? <Timeline employeeId={row.id} /> : <SectionTable module={tab} userId={userId} />}
+      {tab === 'timeline' ? <Timeline employeeId={row.id} /> : tab === 'attendanceCal' ? <EmployeeAttendanceCalendar userId={userId} /> : <SectionTable module={tab} userId={userId} />}
     </section>
   );
 }

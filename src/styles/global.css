@@ -2714,3 +2714,46 @@ select option {
   align-items: center;
   gap: 12px;
 }
+
+/* attendance: team availability and month calendars */
+.team-cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.team-cal-day {
+  min-height: 62px;
+  padding: 4px 6px;
+  border: 1px solid var(--bd);
+  border-radius: var(--rs);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  overflow: hidden;
+}
+
+.team-cal-day.weekend,
+.team-cal-day.status-weekend {
+  opacity: 0.6;
+}
+
+.team-cal-day.holiday,
+.team-cal-day.status-holiday {
+  border-color: #8b5cf6;
+}
+
+.team-cal-day.status-absent {
+  border-color: #ef4444;
+}
+
+.team-cal-day.status-half_day,
+.team-cal-day.status-on_leave {
+  border-color: #f59e0b;
+}
+
+.team-cal-day.status-present,
+.team-cal-day.status-on_duty {
+  border-color: #10b981;
+}

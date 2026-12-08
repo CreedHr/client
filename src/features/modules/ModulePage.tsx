@@ -14,6 +14,10 @@ import { DetailExtras, ModuleExtras, RecruitmentKanban } from '@/features/module
 import { EmployeeProfile } from '@/features/employees/EmployeeProfile';
 import { UploadDocumentDialog } from '@/features/employees/UploadDocumentDialog';
 import { OnboardingTasksPanel } from '@/features/onboarding/OnboardingTasksPanel';
+import { SeparationPanel } from '@/features/lifecycle/SeparationPanel';
+import { PayrollRunPanel } from '@/features/payroll/PayrollPanels';
+import { ExpenseClaimPanel } from '@/features/travel/TravelPanels';
+import { AppraisalPanel } from '@/features/performance/PerformancePanels';
 import { API_MODE } from '@/store/auth';
 import { useModuleConfig } from '@/services/meta';
 import { errorMessage } from '@/lib/http';
@@ -24,10 +28,13 @@ import { shortDate, money } from '@/lib/utils';
 import type { FieldDef, HrRecord, ModuleKey } from '@/types';
 
 const PAGE_SIZE = 6;
+const SYSTEM_WRITTEN = new Set<ModuleKey>(['leaveLedger']);
 
 export function ModulePage({ module }: { module: ModuleKey }) {
   const config = useModuleConfig(module);
-  const { can, accessLetters } = usePermissions();
+  const { can: canDo, accessLetters } = usePermissions();
+  // system-written modules (e.g. the leave ledger) are view-only whatever the role allows
+  const can = (key: ModuleKey, action: Parameters<typeof canDo>[1]) => (action === 'read' || !SYSTEM_WRITTEN.has(key)) && canDo(key, action);
   const { push } = useToast();
   const navigate = useNavigate();
 
@@ -261,7 +268,7 @@ export function ModulePage({ module }: { module: ModuleKey }) {
             >
               {module === 'employeeDocuments' ? 'Upload' : 'Add'}
             </Button>
-          ) : (
+          ) : SYSTEM_WRITTEN.has(module) ? null : (
             <Button
               variant="ghost"
               icon={<Plus size={15} />}
@@ -391,6 +398,10 @@ export function ModulePage({ module }: { module: ModuleKey }) {
 
             {module === 'employees' && API_MODE ? <EmployeeProfile row={detail} /> : null}
             {module === 'onboarding' && API_MODE ? <OnboardingTasksPanel row={detail} /> : null}
+            {module === 'separations' && API_MODE ? <SeparationPanel row={detail} /> : null}
+            {module === 'payrollRuns' && API_MODE ? <PayrollRunPanel row={detail} /> : null}
+            {module === 'expenseClaims' && API_MODE ? <ExpenseClaimPanel row={detail} /> : null}
+            {module === 'performance' && API_MODE ? <AppraisalPanel row={detail} /> : null}
 
             {module === 'payroll' ? (
               <button

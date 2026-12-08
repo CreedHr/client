@@ -9,6 +9,7 @@ import { payrollModules } from '@/features/modules/registry/payroll';
 import { recruitmentModules } from '@/features/modules/registry/recruitment';
 import { performanceModules, trainingModules } from '@/features/modules/registry/performance';
 import { workplaceModules } from '@/features/modules/registry/workplace';
+import { travelModules } from '@/features/modules/registry/travel';
 import { documentModules } from '@/features/modules/registry/documents';
 import { businessModules } from '@/features/modules/registry/business';
 
@@ -25,6 +26,7 @@ const ALL_MODULES: ModuleConfig[] = [
   ...performanceModules,
   ...trainingModules,
   ...workplaceModules,
+  ...travelModules,
   ...documentModules,
   ...businessModules,
 ];
@@ -72,7 +74,8 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'people',
     label: 'People',
     items: [
-      ...nav(['users', 'staff', 'employees', 'jobChanges', 'employeeSkills', 'numberingSeries']),
+      // Staff was a filtered copy of Users (HR and managers only), so it is no longer in the menu
+      ...nav(['users', 'employees', 'jobChanges', 'employeeSkills', 'numberingSeries']),
       { path: '/roles', label: 'Roles & Permissions', icon: ShieldCheck, module: 'roles' },
       { path: '/form-fields', label: 'Form Fields', icon: ListChecks, module: 'formFields' },
       { path: '/security', label: 'Security Policy', icon: LockKeyhole, module: 'security' },
@@ -113,8 +116,11 @@ export const NAV_GROUPS: NavGroup[] = [
       'awardTypes',
       'promotions',
       'transfers',
+      'confirmationReviews',
       'resignations',
       'terminations',
+      'separations',
+      'separationTasks',
       'warnings',
       'employeeContracts',
       'contractTypes',
@@ -129,19 +135,38 @@ export const NAV_GROUPS: NavGroup[] = [
       'attendance',
       'attendancePolicies',
       'attendanceRegularizations',
+      'onDuty',
+      'compOffs',
       'timeEntries',
       'shifts',
+      'shiftRosters',
+      'attendanceDevices',
+      'attendanceLocks',
       'leave',
       'leaveTypes',
       'leavePolicies',
       'wfh',
       'leaveBalances',
+      'leaveLedger',
     ]),
   },
   {
     id: 'payroll',
     label: 'Payroll',
-    items: nav(['payrollRuns', 'payroll', 'salaryComponents', 'employeeSalaries']),
+    items: nav([
+      'payrollRuns',
+      'payroll',
+      'payrollEntries',
+      'salaryRevisions',
+      'salaryStructures',
+      'salaryComponents',
+      'payrollAdjustments',
+      'employeeLoans',
+      'taxDeclarations',
+      'complianceItems',
+      'statutoryRules',
+      'employeeSalaries',
+    ]),
   },
   {
     id: 'recruitment',
@@ -175,12 +200,40 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'performance',
     label: 'Performance',
-    items: nav(['performance', 'reviewCycles', 'employeeGoals', 'goalTypes', 'indicators', 'indicatorCategories']),
+    items: [
+      { path: '/analytics', label: 'Workforce Analytics', icon: LayoutDashboard, module: 'analytics' },
+      ...nav([
+        'performance',
+        'reviewCycles',
+        'employeeGoals',
+        'feedbackRequests',
+        'continuousFeedback',
+        'oneOnOnes',
+        'pipPlans',
+        'developmentPlans',
+        'successionPlans',
+        'goalLibrary',
+        'competencies',
+        'goalTypes',
+        'indicators',
+        'indicatorCategories',
+      ]),
+    ],
   },
   {
     id: 'training',
     label: 'Training',
     items: nav(['trainingPrograms', 'trainingSessions', 'employeeTrainings', 'trainingAssessments', 'trainingTypes']),
+  },
+  {
+    id: 'travel',
+    label: 'Travel & Expenses',
+    items: nav(['travel', 'expenseClaims', 'expenses', 'travelPolicies', 'expenseCategories', 'travelBudgets']),
+  },
+  {
+    id: 'assets',
+    label: 'Assets',
+    items: nav(['assets', 'assetRequests', 'assetDamages', 'assetMaintenance', 'assetTransfers', 'assetVerifications', 'assetTypes', 'assetDepreciation']),
   },
   {
     id: 'workplace',
@@ -194,13 +247,7 @@ export const NAV_GROUPS: NavGroup[] = [
         'meetingAttendees',
         'meetingMinutes',
         'actionItems',
-        'travel',
-        'expenses',
         'complaints',
-        'assets',
-        'assetTypes',
-        'assetMaintenance',
-        'assetDepreciation',
       ]),
     ],
   },

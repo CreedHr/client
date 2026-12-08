@@ -10,8 +10,11 @@ describe('formatting helpers', () => {
   });
 
   it('formats money and initials', () => {
-    expect(money(9200)).toBe('$9,200');
-    expect(money(9200, true)).toBe('$9.2k');
+    expect(money(9200)).toBe('₹9,200');
+    expect(money(1234567)).toBe('₹12,34,567');
+    expect(money(9200, true)).toBe('₹9.2k');
+    expect(money(450000, true)).toBe('₹4.5L');
+    expect(money(12000000, true)).toBe('₹1.2Cr');
     expect(initials('Ava Patel')).toBe('AP');
   });
 

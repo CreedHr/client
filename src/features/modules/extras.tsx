@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
 import { EmployeeDocumentsSummary, LetterTemplatesHelp } from '@/features/employees/DocumentExtras';
+import { ExitAnalytics } from '@/features/lifecycle/SeparationPanel';
+import { AttendanceToolbar, TeamLeaveCalendar } from '@/features/attendance/AttendanceTools';
+import { ComplianceStrip, SalarySimulator, TaxSheetCard } from '@/features/payroll/PayrollPanels';
+import { TravelInbox } from '@/features/travel/TravelPanels';
+import { CalibrationBoard } from '@/features/performance/PerformancePanels';
+import { AssetDashboard } from '@/features/assets/AssetDashboard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -551,7 +557,7 @@ function AssetsExtras() {
       </div>
       <div style={{ borderRight: 0 }}>
         <small>In repair</small>
-        <b>{countBy(rows, 'status', 'Repair')}</b>
+        <b>{countBy(rows, 'status', 'Under Maintenance')}</b>
       </div>
     </div>
   );
@@ -883,6 +889,20 @@ export function ModuleExtras({ module }: { module: ModuleKey }) {
   if (API_MODE && (module === 'planOrders' || module === 'planRequests')) return null;
   if (API_MODE && module === 'employeeDocuments') return <EmployeeDocumentsSummary />;
   if (API_MODE && module === 'letterTemplates') return <LetterTemplatesHelp />;
+  if (API_MODE && module === 'separations') return <ExitAnalytics />;
+  if (API_MODE && module === 'attendance') return <AttendanceToolbar />;
+  if (API_MODE && module === 'leave') return <TeamLeaveCalendar />;
+  if (API_MODE && module === 'payrollRuns') return <ComplianceStrip showExport />;
+  if (API_MODE && module === 'complianceItems') return <ComplianceStrip />;
+  if (API_MODE && module === 'salaryStructures') return <SalarySimulator />;
+  if (API_MODE && module === 'taxDeclarations') return <TaxSheetCard />;
+  if (API_MODE && module === 'payroll') return null;
+  if (API_MODE && module === 'travel') return <TravelInbox />;
+  if (API_MODE && module === 'expenseClaims') return <TravelInbox showExport />;
+  if (API_MODE && module === 'expenses') return null;
+  if (API_MODE && module === 'reviewCycles') return <CalibrationBoard />;
+  if (API_MODE && module === 'performance') return null;
+  if (API_MODE && module === 'assets') return <AssetDashboard />;
   switch (module) {
     case 'employees':
       return <EmployeesExtras />;

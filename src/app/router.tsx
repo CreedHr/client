@@ -19,6 +19,7 @@ const SuperAdminPage = lazy(() => import('@/features/admin/SuperAdminPage'));
 const MediaLibraryPage = lazy(() => import('@/features/media/MediaLibraryPage'));
 const IntegrationsPage = lazy(() => import('@/features/integrations/IntegrationsPage'));
 const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'));
+const WorkforcePage = lazy(() => import('@/features/analytics/WorkforcePage'));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
 const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
@@ -48,6 +49,8 @@ const page = (element: ReactNode) => <Suspense fallback={<Fallback />}>{element}
 const routePath = (path: string): string => path.replace(/^\//, '');
 
 const moduleRoutes = MODULE_LIST.flatMap((config) => {
+  // Staff duplicated Users: old links and bookmarks go to Users
+  if (config.key === 'staff') return [{ path: routePath(config.path), element: <Navigate to="/users" replace /> }];
   const element = () => (
     <Guard module={config.key}>{page(<ModulePage module={config.key} />)}</Guard>
   );
@@ -143,6 +146,10 @@ export const router = createBrowserRouter([
       {
         path: 'calendar',
         element: <Guard module="calendar">{page(<CalendarPage />)}</Guard>,
+      },
+      {
+        path: 'analytics',
+        element: <Guard module="analytics">{page(<WorkforcePage />)}</Guard>,
       },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

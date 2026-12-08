@@ -177,7 +177,7 @@ export function useModuleConfig(module: ModuleKey): ResolvedModule {
     }
     const options = data.options[field.key];
     if (!options) return field;
-    if (field.type === 'select') {
+    if (field.type === 'select' || field.type === 'multiselect') {
       // keep the current value selectable even if the server list is empty
       return { ...field, options: options.length ? options : field.options };
     }

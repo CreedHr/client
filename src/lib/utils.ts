@@ -69,15 +69,21 @@ export const toneFor = (status: string): Tone => {
   return 'y';
 };
 
+/** Indian rupees with Indian digit grouping (₹12,34,567); compact: ₹9.2k, ₹4.5L (lakh), ₹1.2Cr (crore). */
 export const money = (value: number, compact = false): string => {
   if (compact) {
-    if (value >= 1000) return `$${(value / 1000).toFixed(1).replace(/\.0$/, '')}k`;
-    return `$${value}`;
+    const short = (n: number, unit: string) => `₹${n.toFixed(1).replace(/\.0$/, '')}${unit}`;
+    const abs = Math.abs(value);
+    const sign = value < 0 ? '-' : '';
+    if (abs >= 10000000) return sign + short(abs / 10000000, 'Cr');
+    if (abs >= 100000) return sign + short(abs / 100000, 'L');
+    if (abs >= 1000) return sign + short(abs / 1000, 'k');
+    return `${sign}₹${abs}`;
   }
-  return value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 };
 
-export const num = (value: number): string => value.toLocaleString('en-US');
+export const num = (value: number): string => value.toLocaleString('en-IN');
 
 /** Readable text colour for an accent background. */
 export const contrastText = (hex: string): string => {
