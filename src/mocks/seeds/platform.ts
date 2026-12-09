@@ -25,6 +25,12 @@ export const platformSeeds: Partial<Record<string, HrRecord[]>> = {
     R('PG-1', 'Published', { title: 'About Us', slug: 'about-us', sortOrder: 1, updated: '2026-11-10', metaTitle: 'About', metaDescription: '', content: '<p>About us</p>' }),
     R('PG-2', 'Published', { title: 'Privacy Policy', slug: 'privacy-policy', sortOrder: 2, updated: '2026-11-10', metaTitle: 'Privacy', metaDescription: '', content: '<p>Privacy</p>' }),
   ],
+  enquiries: [
+    R('ENQ-1', 'New', { name: 'Sample visitor', email: 'visitor@example.com', subject: 'Product demo', received: '2026-12-08', message: 'Sample enquiry for mock mode.' }),
+  ],
+  subscribers: [
+    R('SUB-1', 'Subscribed', { email: 'reader@example.com', source: 'landing', subscribed: '2026-12-08' }),
+  ],
   planRequests: [
     R('REQ-1', 'Pending', { company: 'ABC Ltd.', plan: 'Professional', requestedBy: 'hr@abcltd.com', requestedOn: '2026-11-12', note: 'Growing headcount past the Starter limit.' }),
     R('REQ-2', 'Approved', { company: 'Orbit Labs', plan: 'Enterprise', requestedBy: 'team@orbitlabs.io', requestedOn: '2026-10-04', note: 'SSO requirement.' }),

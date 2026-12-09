@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, Building2, Eye, EyeOff, Gift, KeyRound, Lock, Mail, MailCheck, type LucideIcon } from 'lucide-react';
+import { AuthLayout } from '@/features/auth/AuthLayout';
 import { useAuthStore } from '@/store/auth';
 import { errorMessage, HttpError } from '@/lib/http';
 
@@ -16,6 +17,7 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
 
   if (token) return <Navigate to="/" replace />;
 
@@ -58,10 +60,39 @@ export function RegisterPage() {
     }
   };
 
-  const field = (key: keyof typeof values, label: string, type: string, autoComplete: string) => (
-    <div className="field">
+  // 0–4: length, mixed case, digit, symbol, 12+ characters
+  const pw = values.password;
+  const score = pw ? [pw.length >= 8, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^A-Za-z0-9]/.test(pw), pw.length >= 12].filter(Boolean).length : 0;
+  const strength = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Excellent'][score];
+
+  const field = (key: keyof typeof values, label: string, type: string, autoComplete: string, Icon: LucideIcon, index: number, placeholder = '') => (
+    <div className="field auth-field" style={{ '--i': index } as React.CSSProperties}>
       <label htmlFor={`register-${key}`}>{label}</label>
-      <input id={`register-${key}`} type={type} autoComplete={autoComplete} value={values[key]} onChange={set(key)} />
+      <div className="auth-input">
+        <Icon size={16} aria-hidden="true" />
+        <input
+          id={`register-${key}`}
+          type={type === 'password' && show ? 'text' : type}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          value={values[key]}
+          onChange={set(key)}
+          aria-invalid={Boolean(errors[key])}
+        />
+        {key === 'password' ? (
+          <button type="button" className="auth-eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide typed text' : 'Show typed text'} aria-pressed={show}>
+            {show ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        ) : null}
+      </div>
+      {key === 'password' && pw ? (
+        <div className="auth-strength" data-score={score}>
+          <i>
+            <i style={{ width: `${(score / 5) * 100}%` }} />
+          </i>
+          <small>{strength}</small>
+        </div>
+      ) : null}
       {errors[key] ? (
         <span className="err" role="alert">
           {errors[key]}
@@ -71,41 +102,51 @@ export function RegisterPage() {
   );
 
   return (
-    <div className="login-screen">
-      <form className="card login-card" onSubmit={(event) => void submit(event)} noValidate>
-        <div className="brand" style={{ marginBottom: 18 }}>
-          <div className="brand-mark">CC</div>
-          <div className="brand-text">
-            <b>Career Creed HRMS</b>
-            <small>Create your company workspace</small>
-          </div>
-        </div>
+    <AuthLayout mode="register">
+      <form className="card auth-card" onSubmit={(event) => void submit(event)} noValidate>
+        <BrandMark subtitle="Create your company workspace" style={{ marginBottom: 6 }} />
+        <h2 className="auth-title">Start your free trial</h2>
+        <p className="auth-sub">Set up your company in under a minute. You can invite your team right after.</p>
 
         {notice ? (
-          <p role="status">{notice}</p>
+          <div className="auth-done" role="status">
+            <span>
+              <MailCheck size={22} />
+            </span>
+            <p>{notice}</p>
+            <Link className="auth-submit" to="/login">
+              <span>Go to sign in</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         ) : (
           <>
-            {field('name', 'Company name', 'text', 'organization')}
-            {field('email', 'Work email', 'email', 'email')}
-            {field('password', 'Password', 'password', 'new-password')}
-            {field('confirm', 'Confirm password', 'password', 'new-password')}
-            {field('referral', 'Referral code (optional)', 'text', 'off')}
+            {field('name', 'Company name', 'text', 'organization', Building2, 0, 'Acme Technologies Pvt. Ltd.')}
+            {field('email', 'Work email', 'email', 'email', Mail, 1, 'you@company.com')}
+            <div className="auth-two">
+              {field('password', 'Password', 'password', 'new-password', Lock, 2)}
+              {field('confirm', 'Confirm password', 'password', 'new-password', KeyRound, 3)}
+            </div>
+            {field('referral', 'Referral code (optional)', 'text', 'off', Gift, 4)}
             {errors._ ? (
               <span className="err" role="alert">
                 {errors._}
               </span>
             ) : null}
-            <Button type="submit" icon={<UserPlus size={15} />} disabled={busy} style={{ width: '100%' }}>
-              {busy ? 'Creating…' : 'Create account'}
-            </Button>
+            <button type="submit" className="auth-submit auth-field" style={{ '--i': 5 } as React.CSSProperties} disabled={busy}>
+              {busy ? <span className="auth-spinner" aria-hidden="true" /> : null}
+              <span>{busy ? 'Creating your workspace…' : 'Create account'}</span>
+              {busy ? null : <ArrowRight size={16} aria-hidden="true" />}
+            </button>
+            <p className="auth-legal auth-field" style={{ '--i': 6 } as React.CSSProperties}>By creating an account you agree to the terms of service and privacy policy.</p>
           </>
         )}
 
-        <small className="login-foot">
+        <p className="auth-foot">
           Already have an account? <Link to="/login">Sign in</Link>
-        </small>
+        </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }
 

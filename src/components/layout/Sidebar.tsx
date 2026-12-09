@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, LayoutDashboard, PanelLeftClose, PanelLeftOpen, RotateCcw, Search } from 'lucide-react';
 import { groupsForRole } from '@/lib/nav';
@@ -75,12 +76,8 @@ export function Sidebar() {
 
   return (
     <nav className="nav" aria-label="Main navigation">
-      <div className="brand">
-        <span className="brand-mark">CC</span>
-        <div className="brand-text">
-          <b>Career Creed HR</b>
-          <small>HR SERVICES</small>
-        </div>
+      <div className="brand-row">
+        <BrandMark subtitle="HR SERVICES" fallbackName="Career Creed HR" />
         <button
           type="button"
           className="nav-toggle only-desktop"

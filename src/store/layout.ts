@@ -62,10 +62,13 @@ export const useLayoutStore = create<LayoutState>()(
       resetLayout: () => set({ widgets: DEFAULT_WIDGETS, editing: false }),
     }),
     {
-      name: 'hrms-layout-v1',
+      // v2: dashboard redesign (report charts) — everyone starts from the new default once
+      name: 'hrms-layout-v2',
       /** Keep saved layouts, add widgets that were introduced after the layout was stored. */
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<LayoutState>;
+        // nothing saved yet: the default layout as it is (otherwise every widget would count as "new" and start hidden)
+        if (!Array.isArray(saved.widgets) || saved.widgets.length === 0) return { ...current, ...saved, widgets: DEFAULT_WIDGETS };
         const stored = Array.isArray(saved.widgets)
           ? saved.widgets.filter((w) => DEFAULT_WIDGETS.some((def) => def.id === w.id))
           : [];

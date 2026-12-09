@@ -1,4 +1,4 @@
-import { Banknote, Building2, CreditCard, FileText, Gift, KeyRound, Layers, Mail, Percent, Ticket, Wallet, Webhook } from 'lucide-react';
+import { Banknote, Building2, CreditCard, FileText, Gift, Inbox, KeyRound, Layers, Mail, MailPlus, Percent, Ticket, Wallet, Webhook } from 'lucide-react';
 import { STATUS_ACTIVE, STATUS_APPROVAL, type ModuleConfig } from '@/features/modules/registry/types';
 
 export const businessModules: ModuleConfig[] = [
@@ -236,6 +236,40 @@ export const businessModules: ModuleConfig[] = [
       { key: 'url', label: 'URL', type: 'text', required: true, inTable: true },
       { key: 'created', label: 'Created', type: 'date', inTable: true },
       { key: 'status', label: 'Status', type: 'select', options: ['Active'] },
+    ],
+  },
+  {
+    key: 'enquiries',
+    path: '/enquiries',
+    title: 'Enquiries',
+    group: 'business',
+    icon: Inbox,
+    idPrefix: 'ENQ-1',
+    statuses: ['New'],
+    searchKeys: ['name', 'email', 'subject', 'message'],
+    description: 'Messages sent from the contact form on the public landing page.',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', inTable: true },
+      { key: 'email', label: 'Email', type: 'email', inTable: true },
+      { key: 'subject', label: 'Topic', type: 'text', inTable: true },
+      { key: 'received', label: 'Received', type: 'date', inTable: true },
+      { key: 'message', label: 'Message', type: 'textarea' },
+    ],
+  },
+  {
+    key: 'subscribers',
+    path: '/newsletter-subscribers',
+    title: 'Newsletter Subscribers',
+    group: 'business',
+    icon: MailPlus,
+    idPrefix: 'SUB-1',
+    statuses: ['Subscribed'],
+    searchKeys: ['email', 'source'],
+    description: 'People who signed up for the newsletter on the public landing page.',
+    fields: [
+      { key: 'email', label: 'Email', type: 'email', inTable: true },
+      { key: 'source', label: 'Source', type: 'text', inTable: true },
+      { key: 'subscribed', label: 'Subscribed', type: 'date', inTable: true },
     ],
   },
   {

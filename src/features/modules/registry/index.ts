@@ -275,7 +275,7 @@ export const NAV_GROUPS: NavGroup[] = [
     audience: 'platform',
     items: [
       { path: '/companies', label: 'Companies', icon: Globe, module: 'companies' },
-      ...nav(['subscriptionPlans', 'planRequests', 'planOrders', 'coupons', 'currencies', 'referral', 'payoutRequests', 'customPages', 'emailTemplates', 'permissions']),
+      ...nav(['subscriptionPlans', 'planRequests', 'planOrders', 'coupons', 'currencies', 'referral', 'payoutRequests', 'customPages', 'enquiries', 'subscribers', 'emailTemplates', 'permissions']),
       { path: '/integrations', label: 'Integrations', icon: Plug, module: 'integrations' },
       { path: '/media', label: 'Media Library', icon: Images, module: 'mediaLibrary' },
       { path: '/settings', label: 'Settings', icon: Settings, module: 'settings' },

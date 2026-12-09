@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { http, USE_MOCKS } from '@/lib/http';
-import { DEPARTMENTS, ENGAGEMENT, GROWTH, INSIGHTS, KPIS, LEAVE_BALANCE, PULSE, TENURE } from '@/mocks/dashboard';
+import { DEPARTMENTS, GROWTH, INSIGHTS, KPIS, LEAVE_BALANCE, PULSE, TENURE } from '@/mocks/dashboard';
 import type { Kpi } from '@/types';
 
 export interface DashboardData {
@@ -11,8 +11,6 @@ export interface DashboardData {
   tenure: { labels: string[]; exits: number[]; risk?: number[] };
   leaveBalance: { type: string; left: number; total: number }[];
   insights: { tag: 'Risk' | 'Cost' | 'Win'; title: string; body: string }[];
-  /** engagement has no backend source yet — always sample data */
-  engagement: typeof ENGAGEMENT;
   live: boolean;
 }
 
@@ -24,11 +22,10 @@ const MOCK: DashboardData = {
   tenure: TENURE,
   leaveBalance: LEAVE_BALANCE,
   insights: INSIGHTS,
-  engagement: ENGAGEMENT,
   live: false,
 };
 
-type ApiDashboard = Omit<DashboardData, 'insights' | 'engagement' | 'live'>;
+type ApiDashboard = Omit<DashboardData, 'insights' | 'live'>;
 
 /** Rule-based highlights from live numbers (replaces the demo's canned "AI insights"). */
 const insightsFrom = (d: ApiDashboard): DashboardData['insights'] => {
@@ -44,7 +41,7 @@ const insightsFrom = (d: ApiDashboard): DashboardData['insights'] => {
   }
   const exits = d.tenure.exits.reduce((sum, n) => sum + n, 0);
   if (exits > 0) {
-    out.push({ tag: 'Risk', title: `${exits} exit${exits === 1 ? '' : 's'} in 12 months`, body: 'See attrition by tenure below' });
+    out.push({ tag: 'Risk', title: `${exits} exit${exits === 1 ? '' : 's'} in 12 months`, body: 'See joiners, exits & headcount' });
   }
   if (out.length === 0) out.push({ tag: 'Win', title: 'Full attendance', body: 'Everyone has checked in today' });
   return out.slice(0, 3);
@@ -75,7 +72,7 @@ export function useDashboardData(): { data: DashboardData; isLoading: boolean } 
     };
   }
   return {
-    data: { ...query.data, insights: insightsFrom(query.data), engagement: ENGAGEMENT, live: true },
+    data: { ...query.data, insights: insightsFrom(query.data), live: true },
     isLoading: false,
   };
 }

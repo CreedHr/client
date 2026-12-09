@@ -172,6 +172,8 @@ export type ModuleKey =
   | 'subscriptionPlans'
   | 'payoutRequests'
   | 'customPages'
+  | 'enquiries'
+  | 'subscribers'
   | 'webhooks';
 
 /** Pages that are bespoke UI rather than a generated CRUD table. */
@@ -412,7 +414,9 @@ export type Company = {
   status: string;
 };
 
-export type WidgetId = 'pulse' | 'ai' | 'kpi' | 'grow' | 'mix' | 'attr' | 'eng' | 'attendance' | 'leaveBal' | 'deptBar';
+export type WidgetId =
+  | 'pulse' | 'ai' | 'kpi' | 'grow' | 'mix' | 'attr' | 'attendance' | 'leaveBal' | 'deptBar'
+  | 'attTrend' | 'approvals' | 'leaveType' | 'payTrend' | 'flow' | 'hiring' | 'expense' | 'rating' | 'diversity' | 'assetMix';
 
 export interface WidgetState {
   id: WidgetId;

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, type ComponentType, type ReactNode } from 'react';
 import { Navigate, createBrowserRouter, useLocation } from 'react-router-dom';
 import { API_MODE, useAuthStore } from '@/store/auth';
 import { AppShell } from '@/app/AppShell';
@@ -7,30 +7,59 @@ import { SkeletonRows } from '@/components/ui/states';
 import { MODULE_LIST } from '@/features/modules/registry';
 import type { AnyModuleKey } from '@/types';
 
-const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'));
-const ModulePage = lazy(async () => {
+const RELOAD_KEY = 'cc.chunk-reload';
+
+/**
+ * lazy() that survives a missing chunk: after a deploy (or a dev-server restart) the old file names
+ * are gone and the import fails with "Failed to fetch dynamically imported module". Reload the page
+ * once to pick up the new build instead of showing the router's crash screen; a second failure
+ * within a minute is a real error and is rethrown.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- same constraint as React.lazy
+function lazyPage<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
+  return lazy(async () => {
+    try {
+      const module = await factory();
+      sessionStorage.removeItem(RELOAD_KEY);
+      return module;
+    } catch (error) {
+      const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
+      if (Date.now() - last > 60_000) {
+        sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        window.location.reload();
+        return new Promise<{ default: T }>(() => undefined);   // keep the fallback up while reloading
+      }
+      throw error;
+    }
+  });
+}
+
+const DashboardPage = lazyPage(() => import('@/features/dashboard/DashboardPage'));
+const ModulePage = lazyPage(async () => {
   const module = await import('@/features/modules/ModulePage');
   return { default: module.ModulePage };
 });
-const RolesPage = lazy(() => import('@/features/roles/RolesPage'));
-const PlansPage = lazy(() => import('@/features/plans/PlansPage'));
-const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
-const SuperAdminPage = lazy(() => import('@/features/admin/SuperAdminPage'));
-const MediaLibraryPage = lazy(() => import('@/features/media/MediaLibraryPage'));
-const IntegrationsPage = lazy(() => import('@/features/integrations/IntegrationsPage'));
-const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'));
-const WorkforcePage = lazy(() => import('@/features/analytics/WorkforcePage'));
-const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
-const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
-const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
-const OnboardingPortalPage = lazy(() => import('@/features/onboarding/OnboardingPortalPage'));
-const ProfilePage = lazy(() => import('@/features/account/ProfilePage'));
-const FormFieldsPage = lazy(() => import('@/features/userAdmin/FormFieldsPage'));
-const SecurityPage = lazy(() => import('@/features/userAdmin/SecurityPage'));
-const AuditLogsPage = lazy(() => import('@/features/userAdmin/AuditLogsPage'));
-const SupportAccessPage = lazy(() => import('@/features/userAdmin/SupportAccessPage'));
-const OrgSetupPage = lazy(() => import('@/features/organization/OrgSetupPage'));
-const OrgChartPage = lazy(() => import('@/features/organization/OrgChartPage'));
+const RolesPage = lazyPage(() => import('@/features/roles/RolesPage'));
+const PlansPage = lazyPage(() => import('@/features/plans/PlansPage'));
+const SettingsPage = lazyPage(() => import('@/features/settings/SettingsPage'));
+const SuperAdminPage = lazyPage(() => import('@/features/admin/SuperAdminPage'));
+const MediaLibraryPage = lazyPage(() => import('@/features/media/MediaLibraryPage'));
+const IntegrationsPage = lazyPage(() => import('@/features/integrations/IntegrationsPage'));
+const CalendarPage = lazyPage(() => import('@/features/calendar/CalendarPage'));
+const WorkforcePage = lazyPage(() => import('@/features/analytics/WorkforcePage'));
+const LoginPage = lazyPage(() => import('@/features/auth/LoginPage'));
+const RegisterPage = lazyPage(() => import('@/features/auth/RegisterPage'));
+const ResetPasswordPage = lazyPage(() => import('@/features/auth/ResetPasswordPage'));
+const OnboardingPortalPage = lazyPage(() => import('@/features/onboarding/OnboardingPortalPage'));
+const ProfilePage = lazyPage(() => import('@/features/account/ProfilePage'));
+const FormFieldsPage = lazyPage(() => import('@/features/userAdmin/FormFieldsPage'));
+const SecurityPage = lazyPage(() => import('@/features/userAdmin/SecurityPage'));
+const AuditLogsPage = lazyPage(() => import('@/features/userAdmin/AuditLogsPage'));
+const SupportAccessPage = lazyPage(() => import('@/features/userAdmin/SupportAccessPage'));
+const OrgSetupPage = lazyPage(() => import('@/features/organization/OrgSetupPage'));
+const OrgChartPage = lazyPage(() => import('@/features/organization/OrgChartPage'));
+const LandingPage = lazyPage(() => import('@/features/landing/LandingPage'));
+const CustomPage = lazyPage(() => import('@/features/landing/CustomPage'));
 
 const Fallback = () => (
   <div className="card" style={{ marginTop: 20 }}>
@@ -74,6 +103,8 @@ const RequireAuth = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (API_MODE && token) void refresh().catch(() => undefined);
   }, [token, refresh]);
+  // signed-out visitors on the home page get the public landing page (it sends them to /login when switched off)
+  if (API_MODE && !token && location.pathname === '/') return page(<LandingPage />);
   if (API_MODE && !token) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <>{children}</>;
 };
@@ -82,6 +113,7 @@ export const router = createBrowserRouter([
   { path: '/login', element: page(<LoginPage />) },
   { path: '/register', element: page(<RegisterPage />) },
   { path: '/reset-password', element: page(<ResetPasswordPage />) },
+  { path: '/page/:slug', element: page(<CustomPage />) },
   // candidate pre-boarding portal: public, the personal link is the credential
   { path: '/onboarding/:token', element: page(<OnboardingPortalPage />) },
   {

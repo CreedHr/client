@@ -9,10 +9,10 @@ import {
   ChartCard,
   DepartmentBars,
   DepartmentDoughnut,
-  EngagementRadar,
   HeadcountLine,
   LeaveBalanceBars,
 } from '@/components/charts';
+import { CountUp } from '@/components/charts/insights';
 
 const EmptyChart = ({ text }: { text: string }) => (
   <p className="mut" style={{ fontSize: 12.5, display: 'grid', placeItems: 'center', height: '100%', margin: 0 }}>
@@ -64,10 +64,10 @@ export function PulseWidget() {
 }
 
 export function AiWidget() {
-  const { insights: INSIGHTS, live } = useDashboardData().data;
+  const { insights: INSIGHTS } = useDashboardData().data;
   const tones: Record<string, 't1' | 't2' | 't3'> = { Risk: 't3', Cost: 't2', Win: 't1' };
   return (
-    <Card title={live ? 'Highlights' : 'AI insights'}>
+    <Card title="Highlights">
       {INSIGHTS.map((insight) => (
         <div className="ai" key={insight.title}>
           <ToneTag tone={tones[insight.tag] ?? 't0'}>{insight.tag}</ToneTag>
@@ -94,7 +94,7 @@ export function KpiStrip() {
               <Icon />
             </div>
             <small>{kpi.label}</small>
-            <strong>{kpi.value}</strong>
+            <strong><AnimatedValue value={String(kpi.value)} /></strong>
             <em className={kpi.tone === 'up' ? 'up' : 'ng'}>
               {kpi.tone === 'up' ? '▲' : '▼'} {kpi.delta}
             </em>
@@ -102,6 +102,22 @@ export function KpiStrip() {
         );
       })}
     </div>
+  );
+}
+
+/** "1,240", "92.5%", "₹4.2L" … count up the number part and keep prefix / suffix. */
+function AnimatedValue({ value }: { value: string }) {
+  const m = /^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/.exec(value);
+  if (!m) return <>{value}</>;
+  const [, prefix, digits, suffix] = m;
+  const target = Number(digits!.replace(/,/g, ''));
+  const decimals = digits!.includes('.') ? digits!.split('.')[1]!.length : 0;
+  return (
+    <>
+      {prefix}
+      <CountUp value={target} format={(v) => v.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} />
+      {suffix}
+    </>
   );
 }
 
@@ -227,23 +243,6 @@ export function DeptBarWidget() {
       ) : (
         <DepartmentBars labels={DEPARTMENTS.labels} data={DEPARTMENTS.data} />
       )}
-    </ChartCard>
-  );
-}
-
-export function EngagementWidget() {
-  const { engagement: ENGAGEMENT, live } = useDashboardData().data;
-  return (
-    <ChartCard title={live ? 'Engagement drivers · sample data' : 'Engagement drivers'}>
-      <EngagementRadar labels={ENGAGEMENT.labels} now={ENGAGEMENT.now} target={ENGAGEMENT.target} />
-      <div className="chart-legend">
-        <span>
-          <i style={{ background: 'var(--ac)' }} /> Now
-        </span>
-        <span>
-          <i style={{ background: '#a78bfa' }} /> Target
-        </span>
-      </div>
     </ChartCard>
   );
 }

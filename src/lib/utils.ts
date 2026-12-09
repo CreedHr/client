@@ -118,23 +118,35 @@ export const monthLabel = (value: string): string => {
 };
 
 export const DEFAULT_WIDGETS: WidgetState[] = [
-  { id: 'pulse', span: 8, hidden: false },
-  { id: 'ai', span: 4, hidden: false },
   { id: 'kpi', span: 12, hidden: false },
-  { id: 'grow', span: 7, hidden: false },
-  { id: 'mix', span: 5, hidden: false },
-  { id: 'attr', span: 6, hidden: false },
-  { id: 'eng', span: 6, hidden: false },
+  { id: 'pulse', span: 8, hidden: false },
+  { id: 'approvals', span: 4, hidden: false },
+  { id: 'attTrend', span: 8, hidden: false },
+  { id: 'leaveType', span: 4, hidden: false },
+  { id: 'payTrend', span: 8, hidden: false },
+  { id: 'mix', span: 4, hidden: false },
+  { id: 'flow', span: 6, hidden: false },
+  { id: 'hiring', span: 6, hidden: false },
+  { id: 'expense', span: 4, hidden: false },
+  { id: 'rating', span: 4, hidden: false },
+  { id: 'diversity', span: 4, hidden: false },
+  { id: 'ai', span: 6, hidden: false },
+  { id: 'assetMix', span: 6, hidden: false },
+  { id: 'grow', span: 4, hidden: true },
   // extra charts ship switched off so the overview stays tidy until they are chosen
+  { id: 'attr', span: 6, hidden: true },
   { id: 'attendance', span: 6, hidden: true },
   { id: 'leaveBal', span: 6, hidden: true },
   { id: 'deptBar', span: 6, hidden: true },
 ];
 
 /** Widgets that draw a Chart.js canvas — these are capped so the grid never turns into a wall of charts. */
-export const CHART_WIDGET_IDS: WidgetId[] = ['grow', 'mix', 'attr', 'eng', 'attendance', 'leaveBal', 'deptBar'];
+export const CHART_WIDGET_IDS: WidgetId[] = [
+  'attTrend', 'leaveType', 'payTrend', 'flow', 'hiring', 'expense', 'rating', 'diversity', 'assetMix',
+  'grow', 'mix', 'attr', 'attendance', 'leaveBal', 'deptBar',
+];
 
-export const MAX_VISIBLE_CHARTS = 6;
+export const MAX_VISIBLE_CHARTS = 12;
 
 /** Chart.js runtime defaults — fonts and ticks follow the tokens. */
 export const chartFont = (): string => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Mail, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { FileCheck2, HardDriveUpload, ImageUp, Mail, RefreshCw, Save, Trash2, Upload } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,12 +12,91 @@ import { FieldControl, isOn, isVisible, validate, type FormState } from '@/featu
 import { toFieldDef, type ServerField } from '@/services/meta';
 import type { FieldDef } from '@/types';
 
+type UploadValue = { name: string; url: string | null } | null;
+
 interface SettingsGroup {
   key: string;
   label: string;
   description: string;
-  fields: ServerField[];
-  values: Record<string, string | number | boolean | null>;
+  fields: (Omit<ServerField, 'type'> & { type: string; accept?: string; help?: string })[];
+  values: Record<string, string | number | boolean | null | UploadValue>;
+}
+
+const isUpload = (field: { type: string }) => field.type === 'image' || field.type === 'file';
+
+/** Logo / favicon / key-file setting: preview, upload, replace, remove. */
+function UploadSetting({ group, field, value, onDone }: { group: string; field: SettingsGroup['fields'][number]; value: UploadValue; onDone: () => void }) {
+  const { push } = useToast();
+  const [busy, setBusy] = useState(false);
+  const inputId = `upload-${group}-${field.key}`;
+  const accept = (field.accept ?? 'png,jpg,jpeg,webp').split(',').map((ext) => `.${ext.trim()}`).join(',');
+  const send = async (file: File) => {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const result = await http.upload<{ message: string }>(`/platform/settings/${group}/files/${field.key}`, form);
+      push(result.message);
+      onDone();
+    } catch (err) {
+      push(errorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await http.delete(`/platform/settings/${group}/files/${field.key}`);
+      push(`${field.label} removed`);
+      onDone();
+    } catch (err) {
+      push(errorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="upload-setting">
+      <div className={`upload-preview${field.type === 'image' ? '' : ' file'}${field.key === 'logoDark' ? ' dark' : ''}`}>
+        {value?.url && field.type === 'image' ? (
+          <img src={value.url} alt={field.label} />
+        ) : value ? (
+          <FileCheck2 size={22} />
+        ) : field.type === 'image' ? (
+          <ImageUp size={22} />
+        ) : (
+          <Upload size={22} />
+        )}
+      </div>
+      <div className="upload-body">
+        <label htmlFor={inputId}>{field.label}</label>
+        <small className="mut">{value ? `Current: ${value.name}` : 'Nothing uploaded yet'}</small>
+        {field.help ? <small className="mut">{field.help}</small> : null}
+        <div className="upload-actions">
+          <input
+            id={inputId}
+            type="file"
+            accept={accept}
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void send(file);
+            }}
+          />
+          <Button variant="ghost" icon={<Upload size={14} />} disabled={busy} onClick={() => document.getElementById(inputId)?.click()}>
+            {busy ? 'Uploading…' : value ? 'Replace' : 'Upload'}
+          </Button>
+          {value ? (
+            <Button variant="ghost" icon={<Trash2 size={14} />} disabled={busy} onClick={() => void remove()}>
+              Remove
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 const toForm = (fields: FieldDef[], values: SettingsGroup['values']): FormState => {
@@ -46,14 +125,15 @@ export default function ServerSettingsPage() {
   const groups = data?.groups ?? [];
   const [active, setActive] = useState('');
   const group = groups.find((item) => item.key === active) ?? groups[0];
-  const fields = useMemo(() => (group ? group.fields.map(toFieldDef) : []), [group]);
+  const fields = useMemo(() => (group ? group.fields.filter((field) => !isUpload(field)).map((field) => toFieldDef(field as ServerField)) : []), [group]);
+  const uploads = useMemo(() => (group ? group.fields.filter(isUpload) : []), [group]);
   const [values, setValues] = useState<FormState>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [testTo, setTestTo] = useState('');
 
   useEffect(() => {
     if (group) {
-      setValues(toForm(fields, group.values));
+      setValues(toForm(fields, group.values as Record<string, string | number | boolean | null>));
       setErrors({});
     }
   }, [group, fields]);
@@ -87,6 +167,12 @@ export default function ServerSettingsPage() {
     onError: (err) => push(errorMessage(err), 'error'),
   });
 
+  const testStorage = useMutation({
+    mutationFn: () => http.post<{ message: string; ok: boolean }>('/platform/settings/storage/test'),
+    onSuccess: (result) => push(result.message, result.ok ? 'default' : 'error'),
+    onError: (err) => push(errorMessage(err), 'error'),
+  });
+
   const clearCache = useMutation({
     mutationFn: () => http.post<{ message: string }>('/platform/cache/clear'),
     onSuccess: (result) => push(result.message),
@@ -106,7 +192,7 @@ export default function ServerSettingsPage() {
         subtitle={
           role === 'Super Admin'
             ? 'Platform-wide settings stored in the database: system, brand, currency, email, storage, reCAPTCHA, ChatGPT, cookies, SEO, referral program and landing page.'
-            : 'Your company settings: system, brand, currency and email.'
+            : 'Your company settings: brand (logo, favicon, title), system, currency and email.'
         }
         actions={
           <>
@@ -157,6 +243,22 @@ export default function ServerSettingsPage() {
               <p className="mut" style={{ marginTop: -4, fontSize: 12.5 }}>
                 {group.description}
               </p>
+              {uploads.length ? (
+                <div className="upload-grid">
+                  {uploads.map((field) => (
+                    <UploadSetting
+                      key={field.key}
+                      group={group.key}
+                      field={field}
+                      value={(group.values[field.key] as UploadValue) ?? null}
+                      onDone={() => {
+                        void queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+                        void queryClient.invalidateQueries({ queryKey: ['branding'] });
+                      }}
+                    />
+                  ))}
+                </div>
+              ) : null}
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -180,6 +282,17 @@ export default function ServerSettingsPage() {
                 </div>
                 <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
               </form>
+
+              {group.key === 'storage' ? (
+                <div className="field" style={{ marginTop: 8 }}>
+                  <label>Check the connection (uses the saved settings — save first)</label>
+                  <div>
+                    <Button variant="ghost" icon={<HardDriveUpload size={14} />} disabled={testStorage.isPending} onClick={() => testStorage.mutate()}>
+                      {testStorage.isPending ? 'Testing…' : 'Test storage connection'}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
 
               {group.key === 'email' ? (
                 <div className="field" style={{ marginTop: 8, maxWidth: 460 }}>
