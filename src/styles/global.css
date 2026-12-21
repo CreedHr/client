@@ -2998,3 +2998,97 @@ select option {
   .auth-bg .orb, .auth-float, .auth-card, .auth-field, .auth-features li, .auth-chip, .auth-showcase h1, .auth-showcase p, .auth-word, .auth-bar > i, .auth-done, .auth-done > span { animation: none !important; }
   .auth-submit::after { display: none; }
 }
+
+/* ---------- Phase 2 #0011: announcements on the Overview dashboard ---------- */
+.announce-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.announce-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.announce-item:hover,
+.announce-item:focus-visible {
+  background: var(--hover);
+}
+
+.announce-item.unread {
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--bd));
+  background: var(--tint);
+}
+
+.announce-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.announce-item.unread .announce-dot {
+  background: var(--ac);
+}
+
+.announce-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.announce-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.announce-item:not(.unread) .announce-title {
+  font-weight: 500;
+}
+
+.announce-excerpt {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.announce-meta {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .announce-item {
+    grid-template-columns: 10px 1fr;
+  }
+
+  .announce-meta {
+    grid-column: 2;
+    justify-items: start;
+    display: flex;
+    gap: 10px;
+  }
+}
