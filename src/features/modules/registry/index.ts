@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard, GitFork, LifeBuoy, Images, LayoutDashboard, LayoutGrid, ListChecks, LockKeyhole, Plug, ScrollText, Settings, ShieldCheck, Globe } from 'lucide-react';
+import { BarChart3, CalendarDays, DatabaseZap, Fingerprint, CreditCard, GitFork, LifeBuoy, Images, LayoutDashboard, LayoutGrid, ListChecks, LockKeyhole, Plug, ScrollText, Settings, ShieldCheck, Globe } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ModuleKey, PageKey } from '@/types';
 import type { ModuleConfig } from '@/features/modules/registry/types';
@@ -67,6 +67,9 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Workspace',
     items: [
       { path: '/', label: 'Overview', icon: LayoutDashboard, module: 'employees' },
+      { path: '/reports', label: 'Reports & BI', icon: BarChart3, module: 'reports' },
+      { path: '/migration', label: 'Implementation & import', icon: DatabaseZap, module: 'migration' },
+      { path: '/my-privacy', label: 'My privacy', icon: Fingerprint, module: 'privacyRequests' },
       { path: '/admin', label: 'Platform overview', icon: Globe, module: 'admin' },
     ],
   },
@@ -81,6 +84,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/security', label: 'Security Policy', icon: LockKeyhole, module: 'security' },
       { path: '/support-access', label: 'Support Access', icon: LifeBuoy, module: 'supportAccess' },
       { path: '/audit-logs', label: 'Audit Logs', icon: ScrollText, module: 'auditLogs' },
+      { path: '/privacy', label: 'Privacy & data', icon: Fingerprint, module: 'privacy' },
+      ...nav(['privacyRequests']),
     ],
   },
   {
@@ -262,7 +267,7 @@ export const NAV_GROUPS: NavGroup[] = [
     audience: 'company',
     items: [
       { path: '/plans', label: 'Plans', icon: CreditCard, module: 'plans' },
-      ...nav(['planRequests', 'planOrders', 'coupons', 'currencies', 'referral', 'payoutRequests', 'emailTemplates', 'webhooks']),
+      ...nav(['planRequests', 'planOrders', 'invoices', 'coupons', 'currencies', 'referral', 'payoutRequests', 'emailTemplates', 'webhooks']),
       { path: '/integrations', label: 'Integrations', icon: Plug, module: 'integrations' },
       { path: '/media', label: 'Media Library', icon: Images, module: 'mediaLibrary' },
       { path: '/settings', label: 'Settings', icon: Settings, module: 'settings' },
@@ -275,7 +280,7 @@ export const NAV_GROUPS: NavGroup[] = [
     audience: 'platform',
     items: [
       { path: '/companies', label: 'Companies', icon: Globe, module: 'companies' },
-      ...nav(['subscriptionPlans', 'planRequests', 'planOrders', 'coupons', 'currencies', 'referral', 'payoutRequests', 'customPages', 'enquiries', 'subscribers', 'emailTemplates', 'permissions']),
+      ...nav(['subscriptionPlans', 'planRequests', 'planOrders', 'invoices', 'coupons', 'currencies', 'referral', 'payoutRequests', 'customPages', 'enquiries', 'subscribers', 'tenantBackups', 'tenantEvents', 'emailTemplates', 'permissions']),
       { path: '/integrations', label: 'Integrations', icon: Plug, module: 'integrations' },
       { path: '/media', label: 'Media Library', icon: Images, module: 'mediaLibrary' },
       { path: '/settings', label: 'Settings', icon: Settings, module: 'settings' },

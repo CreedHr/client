@@ -47,6 +47,10 @@ const MediaLibraryPage = lazyPage(() => import('@/features/media/MediaLibraryPag
 const IntegrationsPage = lazyPage(() => import('@/features/integrations/IntegrationsPage'));
 const CalendarPage = lazyPage(() => import('@/features/calendar/CalendarPage'));
 const WorkforcePage = lazyPage(() => import('@/features/analytics/WorkforcePage'));
+const ReportsPage = lazyPage(() => import('@/features/reports/ReportsPage'));
+const MigrationPage = lazyPage(() => import('@/features/migration/MigrationPage'));
+const PrivacyAdminPage = lazyPage(() => import('@/features/privacy/PrivacyAdminPage'));
+const MyPrivacyPage = lazyPage(() => import('@/features/privacy/MyPrivacyPage'));
 const LoginPage = lazyPage(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazyPage(() => import('@/features/auth/RegisterPage'));
 const ResetPasswordPage = lazyPage(() => import('@/features/auth/ResetPasswordPage'));
@@ -178,6 +182,19 @@ export const router = createBrowserRouter([
       {
         path: 'calendar',
         element: <Guard module="calendar">{page(<CalendarPage />)}</Guard>,
+      },
+      {
+        path: 'privacy',
+        element: <Guard module="privacy">{page(<PrivacyAdminPage />)}</Guard>,
+      },
+      { path: 'my-privacy', element: page(<MyPrivacyPage />) },
+      {
+        path: 'migration',
+        element: <Guard module="migration">{page(<MigrationPage />)}</Guard>,
+      },
+      {
+        path: 'reports',
+        element: <Guard module="reports">{page(<ReportsPage />)}</Guard>,
       },
       {
         path: 'analytics',

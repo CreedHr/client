@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { SetupChecklist } from '@/features/dashboard/SetupChecklist';
 import {
   DndContext,
   KeyboardSensor,
@@ -365,6 +366,8 @@ export default function DashboardPage() {
       />
 
       <ClockCard />
+
+      <SetupChecklist />
 
       <ReportToolbar />
 

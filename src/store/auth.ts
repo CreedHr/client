@@ -49,13 +49,16 @@ export interface AuthCompany {
   planExpires: string | null;
   /** QA M1-B2: the API answers 402 plan_expired until the plan is renewed */
   planExpired?: boolean;
+  /** tenant lifecycle: active / suspended / archived / closing / deleted */
+  state?: string;
+  deletionDueAt?: string | null;
   people: number;
 }
 
 interface MePayload {
   user: AuthUser;
   company: AuthCompany | null;
-  app: { name: string; saas: boolean };
+  app: { name: string; saas: boolean; env?: string };
 }
 
 /** Server-side permissions per module key (GET /modules). */
@@ -89,9 +92,11 @@ interface AuthState {
   impersonator: Session | null;
   /** end of the client-granted platform support session (null for other sign-ins) */
   supportUntil: string | null;
+  /** APP_ENV of the API (environment separation badge outside production) */
+  appEnv?: string | null;
   login: (email: string, password: string) => Promise<void>;
   /** public company sign-up; resolves to a message when email verification is required (no session yet) */
-  register: (input: RegisterInput) => Promise<{ verify: boolean; message?: string }>;
+  register: (input: RegisterInput) => Promise<{ verify: boolean; message?: string; checkoutPlan?: number | null }>;
   refresh: () => Promise<void>;
   /** switch the active role without signing out (PUT /auth/active-role) */
   switchRole: (role: string) => Promise<void>;
@@ -107,6 +112,8 @@ export interface RegisterInput {
   password: string;
   password_confirmation: string;
   referral_code?: string;
+  /** plan id or name chosen on the landing page */
+  plan?: string;
 }
 
 let lastRefresh = 0;
@@ -124,17 +131,17 @@ export const useAuthStore = create<AuthState>()(
       impersonator: null,
       supportUntil: null,
       async register(input) {
-        const data = await http.post<(MePayload & { token: string }) | { verify: true; message: string }>('/auth/register', input, { auth: false });
+        const data = await http.post<(MePayload & { token: string; checkoutPlan?: number | null }) | { verify: true; message: string }>('/auth/register', input, { auth: false });
         if ('verify' in data) return { verify: true, message: data.message };
         pendingToken = data.token;
         try {
           const modules = await http.get<ModulesPayload>('/modules');
           lastRefresh = Date.now();
-          set({ token: data.token, user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {} });
+          set({ token: data.token, user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {}, appEnv: data.app?.env ?? null });
         } finally {
           pendingToken = null;
         }
-        return { verify: false };
+        return { verify: false, checkoutPlan: data.checkoutPlan ?? null };
       },
       async login(email, password) {
         const data = await http.post<MePayload & { token: string }>(
@@ -148,7 +155,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const modules = await http.get<ModulesPayload>('/modules');
           lastRefresh = Date.now();
-          set({ token: data.token, user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {} });
+          set({ token: data.token, user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {}, appEnv: data.app?.env ?? null });
         } finally {
           pendingToken = null;
         }
@@ -161,7 +168,7 @@ export const useAuthStore = create<AuthState>()(
           http.get<MePayload>('/auth/me'),
           http.get<ModulesPayload>('/modules'),
         ]);
-        set({ user: me.user, company: me.company, access: modules.modules, pages: modules.pages ?? {} });
+        set({ user: me.user, company: me.company, access: modules.modules, pages: modules.pages ?? {}, appEnv: me.app?.env ?? null });
       },
       async switchRole(role) {
         // The new role is stored server-side first. Then the permission matrix is fetched with
@@ -170,7 +177,7 @@ export const useAuthStore = create<AuthState>()(
         const data = await http.put<MePayload>('/auth/active-role', { role });
         const modules = await http.get<ModulesPayload>('/modules');
         lastRefresh = Date.now();
-        set({ user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {} });
+        set({ user: data.user, company: data.company, access: modules.modules, pages: modules.pages ?? {}, appEnv: data.app?.env ?? null });
       },
       async logout() {
         if (get().impersonator) {

@@ -24,6 +24,10 @@ export function Topbar() {
   } = useUiStore();
   const { push } = useToast();
   const user = useAuthStore((s) => s.user);
+  const appEnv = useAuthStore((s) => s.appEnv ?? null);
+  const envLabel = appEnv && !['production', 'prod'].includes(appEnv.toLowerCase())
+    ? ({ local: 'Development', development: 'Development', dev: 'Development', uat: 'UAT', staging: 'Staging', testing: 'Test', test: 'Test' } as Record<string, string>)[appEnv.toLowerCase()] ?? appEnv
+    : null;
   const logout = useAuthStore((s) => s.logout);
   const switchRole = useAuthStore((s) => s.switchRole);
   const [switching, setSwitching] = useState(false);
@@ -70,6 +74,9 @@ export function Topbar() {
       </button>
 
       <div className="top-actions">
+        {envLabel ? (
+          <span className="env-badge" title={`This is the ${envLabel} environment, not production`}>{envLabel}</span>
+        ) : null}
         <div className="swatches" role="group" aria-label="Accent colour">
           {ACCENTS.map((swatch) => (
             <button

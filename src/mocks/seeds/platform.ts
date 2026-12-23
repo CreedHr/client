@@ -25,11 +25,20 @@ export const platformSeeds: Partial<Record<string, HrRecord[]>> = {
     R('PG-1', 'Published', { title: 'About Us', slug: 'about-us', sortOrder: 1, updated: '2026-11-10', metaTitle: 'About', metaDescription: '', content: '<p>About us</p>' }),
     R('PG-2', 'Published', { title: 'Privacy Policy', slug: 'privacy-policy', sortOrder: 2, updated: '2026-11-10', metaTitle: 'Privacy', metaDescription: '', content: '<p>Privacy</p>' }),
   ],
+  invoices: [
+    R('INV-1', 'Paid', { number: 'CC/2026-27/00001', company: 'Sample Company', gstin: 'Unregistered', plan: 'Starter', date: '2026-12-01', taxable: 999, gst: 179.82, total: 1178.82, cycle: 'monthly', period: '01 Dec 2026 – 01 Jan 2027', paidVia: 'razorpay' }),
+  ],
   enquiries: [
     R('ENQ-1', 'New', { name: 'Sample visitor', email: 'visitor@example.com', subject: 'Product demo', received: '2026-12-08', message: 'Sample enquiry for mock mode.' }),
   ],
   subscribers: [
     R('SUB-1', 'Subscribed', { email: 'reader@example.com', source: 'landing', subscribed: '2026-12-08' }),
+  ],
+  tenantBackups: [
+    R('BK-1', 'Available', { company: 'Sample Co', kind: 'Manual', taken: '2026-12-10 09:00', records: 1200, sizeKb: 340, tables: 42 }),
+  ],
+  tenantEvents: [
+    R('TE-1', 'Logged', { company: 'Sample Co', event: 'Suspended', note: 'Unpaid invoice', by: 'Super Admin', at: '2026-12-08 10:30' }),
   ],
   planRequests: [
     R('REQ-1', 'Pending', { company: 'ABC Ltd.', plan: 'Professional', requestedBy: 'hr@abcltd.com', requestedOn: '2026-11-12', note: 'Growing headcount past the Starter limit.' }),

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { http, USE_MOCKS } from '@/lib/http';
 import { useAuthStore } from '@/store/auth';
+import { DEFAULT_ACCENT, useUiStore } from '@/store/ui';
 
 export interface Branding {
   title: string | null;
@@ -9,6 +10,7 @@ export interface Branding {
   logoLight: string | null;
   logoDark: string | null;
   favicon: string | null;
+  accent?: string | null;
   company?: string | null;
 }
 
@@ -23,7 +25,8 @@ export function useBranding(): Branding {
   const token = useAuthStore((s) => s.token);
   const { data } = useQuery<Branding>({
     queryKey: ['branding', Boolean(token)],
-    queryFn: () => (token ? http.get<Branding>('/branding') : http.get<Branding>('/public/branding')),
+    // signed out: the brand of the domain the page is opened on (a client's verified custom domain), else the platform's
+    queryFn: () => (token ? http.get<Branding>('/branding') : http.get<Branding>('/public/branding', { host: window.location.hostname })),
     enabled: !USE_MOCKS,
     staleTime: 5 * 60_000,
     retry: false,
@@ -31,8 +34,14 @@ export function useBranding(): Branding {
   return data ?? EMPTY;
 }
 
-/** Keeps the browser tab title and favicon in step with the brand. */
+/** Keeps the browser tab title, favicon and (unless the user picked their own) accent colour in step with the brand. */
 export function useBrandHead(brand: Branding) {
+  const accent = useUiStore((s) => s.accent);
+  const setAccent = useUiStore((s) => s.setAccent);
+  useEffect(() => {
+    // the company's brand colour replaces the default accent; a colour the user chose themselves is kept
+    if (brand.accent && accent === DEFAULT_ACCENT && brand.accent.toLowerCase() !== DEFAULT_ACCENT) setAccent(brand.accent);
+  }, [brand.accent, accent, setAccent]);
   useEffect(() => {
     if (brand.title) document.title = brand.title;
   }, [brand.title]);

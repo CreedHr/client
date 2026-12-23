@@ -8,10 +8,10 @@ import { useToast } from '@/components/ui/toast';
 import { DEMO_ORG } from '@/lib/demo';
 import { money } from '@/lib/utils';
 import type { Plan } from '@/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { errorMessage, http, USE_MOCKS } from '@/lib/http';
+import { USE_MOCKS } from '@/lib/http';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ModulePage } from '@/features/modules/ModulePage';
+import SubscriptionPage from '@/features/plans/SubscriptionPage';
 
 const PLANS: Plan[] = [
   {
@@ -240,191 +240,10 @@ function DemoPlansPage() {
   );
 }
 
-interface ApiPlan {
-  id: number;
-  name: string;
-  price: number;
-  yearlyPrice: number;
-  duration: string;
-  description: string | null;
-  employees: number;
-  seats: number;
-  storage: number;
-  trialDays: number;
-  isDefault: boolean;
-}
-
-interface PlansPayload {
-  plans: ApiPlan[];
-  current: {
-    planId: number | null;
-    expires: string | null;
-    usage: { employees: number; seats: number; storage: number };
-    pendingRequest: number | null;
-    trialUsed: boolean;
-    trialEnds: string | null;
-    canTrial: boolean;
-  } | null;
-}
-
-const limitLabel = (n: number, unit = ''): string => (n <= 0 || n >= 99999 ? 'Unlimited' : `${n}${unit}`);
-
-/** API mode: plans table, the company's usage, and upgrade = a plan request for the super admin. */
-function ApiPlansPage() {
-  const [yearly, setYearly] = useState(false);
-  const { push } = useToast();
-  const queryClient = useQueryClient();
-  const { data, isLoading, error } = useQuery<PlansPayload>({ queryKey: ['plans'], queryFn: () => http.get('/plans') });
-  const request = useMutation({
-    mutationFn: (plan: ApiPlan) =>
-      http.post('/modules/planRequests', { plan: plan.name, note: `Requested from the plans page (${yearly ? 'yearly' : 'monthly'})` }),
-    onSuccess: (_, plan) => {
-      push(`Upgrade to ${plan.name} requested — the platform admin will review it`);
-      void queryClient.invalidateQueries({ queryKey: ['plans'] });
-    },
-    onError: (err) => push(errorMessage(err), 'error'),
-  });
-  const trial = useMutation({
-    mutationFn: (plan: ApiPlan) => http.post<{ message: string }>('/plans/trial', { plan: plan.name }),
-    onSuccess: (result) => {
-      push(result.message);
-      void queryClient.invalidateQueries({ queryKey: ['plans'] });
-    },
-    onError: (err) => push(errorMessage(err), 'error'),
-  });
-
-  if (isLoading) return <Card title="Subscription plans">Loading plans…</Card>;
-  if (error || !data) return <Card title="Subscription plans">{errorMessage(error, 'Could not load plans')}</Card>;
-
-  const plans = data.plans;
-  const current = data.current;
-  const currentPlan = plans.find((plan) => plan.id === current?.planId) ?? null;
-  const currentIndex = currentPlan ? plans.indexOf(currentPlan) : -1;
-  const priceOf = (plan: ApiPlan) => (yearly ? plan.yearlyPrice : plan.price);
-
-  const usage = current && currentPlan
-    ? [
-        { label: 'Employees', used: current.usage.employees, limit: currentPlan.employees },
-        { label: 'Users', used: current.usage.seats, limit: currentPlan.seats },
-        { label: 'Storage', used: current.usage.storage, limit: currentPlan.storage, unit: 'GB' },
-      ]
-    : [];
-
-  return (
-    <div>
-      <PageHeader
-        title="Subscription plans"
-        subtitle={
-          current ? (
-            <>
-              Current plan: <b style={{ color: 'var(--fg)' }}>{currentPlan?.name ?? 'None'}</b>
-              {current.trialEnds ? ` · trial until ${current.trialEnds.slice(0, 10)}` : current.expires ? ` · renews ${current.expires.slice(0, 10)}` : ''}
-            </>
-          ) : (
-            'Plans offered to companies. Manage requests under Plan Requests.'
-          )
-        }
-        actions={
-          <div style={{ display: 'flex', gap: 6 }}>
-            <Pill active={!yearly} onClick={() => setYearly(false)}>
-              Monthly
-            </Pill>
-            <Pill active={yearly} onClick={() => setYearly(true)}>
-              Yearly
-            </Pill>
-          </div>
-        }
-      />
-
-      <div className="plans">
-        {plans.length === 0 ? <Card>No plans are enabled yet.</Card> : null}
-        {plans.map((plan, index) => {
-          const isCurrent = plan.id === currentPlan?.id;
-          const pending = current?.pendingRequest === plan.id;
-          const label = !current
-            ? `${limitLabel(plan.employees)} employees`
-            : isCurrent
-              ? 'Current plan'
-              : pending
-                ? 'Request pending'
-                : index > currentIndex
-                  ? 'Request upgrade'
-                  : 'Request change';
-          return (
-            <div key={plan.id} className={`plan${plan.isDefault ? ' pop' : ''}${isCurrent ? ' current' : ''}`}>
-              {plan.isDefault ? <span className="flag">DEFAULT</span> : null}
-              <h4>{plan.name}</h4>
-              <div className="price">
-                {money(priceOf(plan))}
-                <small> /{yearly ? 'year' : plan.duration === 'yearly' ? 'year' : 'month'}</small>
-              </div>
-              <div className="mut" style={{ fontSize: 12 }}>
-                {plan.description || '—'}
-              </div>
-              <ul className="fl">
-                <li>
-                  <Check /> {limitLabel(plan.employees)} employees
-                </li>
-                <li>
-                  <Check /> {limitLabel(plan.seats)} users
-                </li>
-                <li>
-                  <Check /> {limitLabel(plan.storage, ' GB')} storage
-                </li>
-                {plan.trialDays ? (
-                  <li>
-                    <Check /> {plan.trialDays}-day trial
-                  </li>
-                ) : null}
-              </ul>
-              <Button
-                variant={isCurrent ? 'ghost' : 'primary'}
-                disabled={!current || isCurrent || pending || request.isPending}
-                onClick={() => request.mutate(plan)}
-              >
-                {label}
-              </Button>
-              {current?.canTrial && !current.trialUsed && plan.trialDays > 0 && !isCurrent ? (
-                <Button variant="ghost" size="sm" style={{ marginTop: 6 }} disabled={trial.isPending} onClick={() => trial.mutate(plan)}>
-                  Start {plan.trialDays}-day free trial
-                </Button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-
-      {usage.length ? (
-        <Card title="Usage & limits">
-          <div className="kp">
-            {usage.map((item) => {
-              const unlimited = item.limit <= 0;
-              const pct = unlimited ? 0 : (item.used / item.limit) * 100;
-              const tone = usageTone(pct);
-              return (
-                <div key={item.label} className="kc" style={{ padding: 0, border: 0, background: 'none' }}>
-                  <small>
-                    {item.label} · {item.used}
-                    {item.unit ? ` ${item.unit}` : ''} of {unlimited ? 'unlimited' : `${item.limit}${item.unit ? ` ${item.unit}` : ''}`}
-                  </small>
-                  <Progress value={pct} tone={tone} />
-                  <em className={tone === 'over' ? 'ng' : tone === 'warn' ? '' : 'up'} style={{ fontSize: 12 }}>
-                    {tone === 'over' ? 'Over limit — upgrade required' : tone === 'warn' ? 'Near limit' : `${Math.round(pct)}% used`}
-                  </em>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      ) : null}
-    </div>
-  );
-}
-
 export default function PlansPage() {
   const { role } = usePermissions();
   if (USE_MOCKS) return <DemoPlansPage />;
   // the super admin manages plans (create / edit / enable / default) instead of buying one
   if (role === 'Super Admin') return <ModulePage module="subscriptionPlans" />;
-  return <ApiPlansPage />;
+  return <SubscriptionPage />;
 }

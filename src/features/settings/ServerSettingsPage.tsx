@@ -11,6 +11,8 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { FieldControl, isOn, isVisible, validate, type FormState } from '@/features/modules/FieldControl';
 import { toFieldDef, type ServerField } from '@/services/meta';
 import type { FieldDef } from '@/types';
+import { useAuthStore } from '@/store/auth';
+import { AccountData } from '@/features/settings/AccountData';
 
 type UploadValue = { name: string; url: string | null } | null;
 
@@ -23,6 +25,126 @@ interface SettingsGroup {
 }
 
 const isUpload = (field: { type: string }) => field.type === 'image' || field.type === 'file';
+
+interface Gateway { id: string; label: string; enabled: boolean; enabledKey: string; fields: { key: string; label: string; type: string }[]; values: Record<string, string | null> }
+const MAIN_GATEWAYS = ['razorpay', 'cashfree', 'stripe', 'bank', 'manually', 'paypal'];
+
+/** Super admin: payment gateways companies can pay their subscription with (GET/PUT /platform/payments). */
+function PaymentGateways() {
+  const { push } = useToast();
+  const qc = useQueryClient();
+  const data = useQuery<{ gateways: Gateway[] }>({ queryKey: ['platform-payments'], queryFn: () => http.get('/platform/payments') });
+  const [vals, setVals] = useState<Record<string, string | boolean>>({});
+  const [showAll, setShowAll] = useState(false);
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const next: Record<string, string | boolean> = {};
+    (data.data?.gateways ?? []).forEach((g) => {
+      next[g.enabledKey] = g.enabled;
+      g.fields.forEach((f) => { next[f.key] = g.values[f.key] ?? ''; });
+    });
+    setVals(next);
+  }, [data.data]);
+  const save = useMutation({
+    mutationFn: () => http.put<{ message: string }>('/platform/payments', { values: vals }),
+    onSuccess: (r) => { push(r.message); setErrs({}); void qc.invalidateQueries({ queryKey: ['platform-payments'] }); },
+    onError: (e) => {
+      if (e instanceof HttpError && e.errors) setErrs(Object.fromEntries(Object.entries(e.errors).map(([k, m]) => [k.replace(/^values\./, ''), m[0] ?? ''])));
+      push(errorMessage(e), 'error');
+    },
+  });
+  const all = data.data?.gateways ?? [];
+  const rank = (id: string) => (MAIN_GATEWAYS.includes(id) ? MAIN_GATEWAYS.indexOf(id) : 99);
+  const sorted = [...all].sort((a, b) => rank(a.id) - rank(b.id));
+  const list = showAll ? sorted : sorted.filter((g) => MAIN_GATEWAYS.includes(g.id));
+  return (
+    <Card title="Payment gateways">
+      <p className="mut" style={{ marginTop: -4, fontSize: 12.5 }}>
+        How companies pay for their subscription. Razorpay and Cashfree support UPI, cards and net banking in India. Use test keys first, make a test purchase, then switch to live keys. Secret keys are never shown again.
+      </p>
+      <div className="gw-list">
+        {list.map((g) => (
+          <div key={g.id} className={`gw${vals[g.enabledKey] ? ' on' : ''}`}>
+            <label className="gw-head">
+              <input type="checkbox" checked={Boolean(vals[g.enabledKey])} onChange={(e) => setVals({ ...vals, [g.enabledKey]: e.target.checked })} />
+              <b>{g.label}</b>
+              <span className="mut">{vals[g.enabledKey] ? 'Enabled' : 'Off'}</span>
+            </label>
+            {vals[g.enabledKey] && g.fields.length ? (
+              <div className="form-grid">
+                {g.fields.map((f) => (
+                  <div className="field" key={f.key}>
+                    <label htmlFor={`gw-${f.key}`}>{f.label}{g.id === 'cashfree' && f.key === 'cashfree_mode' ? ' (sandbox / production)' : ''}</label>
+                    {f.type === 'textarea' ? (
+                      <textarea id={`gw-${f.key}`} rows={3} value={String(vals[f.key] ?? '')} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
+                    ) : (
+                      <input id={`gw-${f.key}`} type={f.type === 'password' ? 'password' : 'text'} autoComplete="off" value={String(vals[f.key] ?? '')} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
+                    )}
+                    {errs[f.key] ? <span className="err">{errs[f.key]}</span> : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="form-actions" style={{ justifyContent: 'space-between' }}>
+        <Button variant="ghost" onClick={() => setShowAll((v) => !v)}>{showAll ? 'Show main gateways' : `Show other gateways (${Math.max(0, all.length - MAIN_GATEWAYS.length)})`}</Button>
+        <Button icon={<Save size={14} />} disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : 'Save gateways'}</Button>
+      </div>
+    </Card>
+  );
+}
+
+interface DomainInfo { name: string; verified: boolean; txtName: string; txtValue: string; cname: string | null }
+
+/** Client custom domain (e.g. hr.acme.in): the login page there shows the company's own logo and colours. */
+function DomainCard() {
+  const { push } = useToast();
+  const qc = useQueryClient();
+  const data = useQuery<{ domain: DomainInfo | null }>({ queryKey: ['branding', 'domain'], queryFn: () => http.get('/branding/domain') });
+  const [value, setValue] = useState('');
+  const d = data.data?.domain ?? null;
+  useEffect(() => {
+    if (d) setValue(d.name);
+  }, [d]);
+  const refresh = () => void qc.invalidateQueries({ queryKey: ['branding', 'domain'] });
+  const act = useMutation({
+    mutationFn: (kind: 'save' | 'verify' | 'remove') =>
+      kind === 'save' ? http.put<{ message: string }>('/branding/domain', { domain: value })
+        : kind === 'verify' ? http.post<{ message: string }>('/branding/domain/verify')
+          : http.delete('/branding/domain').then(() => ({ message: 'Custom domain removed' })),
+    onSuccess: (r) => { push(r.message); refresh(); },
+    onError: (e) => push(errorMessage(e), 'error'),
+  });
+  return (
+    <div className="domain-card">
+      <h4>Custom domain</h4>
+      <p className="mut">Open the HRMS at your own address (e.g. hr.yourcompany.in). The sign-in page there shows your logo and colours.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <input value={value} onChange={(e) => setValue(e.target.value.trim().toLowerCase())} placeholder="hr.yourcompany.in" aria-label="Custom domain" style={{ flex: '1 1 220px' }} />
+        <Button variant="ghost" disabled={!value || act.isPending || value === d?.name} onClick={() => act.mutate('save')}>Save domain</Button>
+        {d && !d.verified ? <Button disabled={act.isPending} onClick={() => act.mutate('verify')}>Verify</Button> : null}
+        {d ? <Button variant="ghost" icon={<Trash2 size={14} />} disabled={act.isPending} onClick={() => act.mutate('remove')}>Remove</Button> : null}
+      </div>
+      {d ? (
+        d.verified ? (
+          <p className="domain-ok">✓ {d.name} is verified. Point it at the HRMS with the CNAME below if you have not yet.</p>
+        ) : (
+          <p className="mut" style={{ marginTop: 10 }}>Add these DNS records at your domain provider, wait a few minutes, then click <b>Verify</b>.</p>
+        )
+      ) : null}
+      {d ? (
+        <table className="sub-kv domain-dns">
+          <tbody>
+            <tr><td>TXT</td><td className="mono">{d.txtName}</td><td className="mono">{d.txtValue}</td></tr>
+            {d.cname ? <tr><td>CNAME</td><td className="mono">{d.name}</td><td className="mono">{d.cname}</td></tr> : null}
+          </tbody>
+        </table>
+      ) : null}
+    </div>
+  );
+}
 
 /** Logo / favicon / key-file setting: preview, upload, replace, remove. */
 function UploadSetting({ group, field, value, onDone }: { group: string; field: SettingsGroup['fields'][number]; value: UploadValue; onDone: () => void }) {
@@ -85,11 +207,11 @@ function UploadSetting({ group, field, value, onDone }: { group: string; field: 
               if (file) void send(file);
             }}
           />
-          <Button variant="ghost" icon={<Upload size={14} />} disabled={busy} onClick={() => document.getElementById(inputId)?.click()}>
+          <Button size="sm" variant="ghost" icon={<Upload size={14} />} disabled={busy} onClick={() => document.getElementById(inputId)?.click()}>
             {busy ? 'Uploading…' : value ? 'Replace' : 'Upload'}
           </Button>
           {value ? (
-            <Button variant="ghost" icon={<Trash2 size={14} />} disabled={busy} onClick={() => void remove()}>
+            <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} disabled={busy} onClick={() => void remove()}>
               Remove
             </Button>
           ) : null}
@@ -123,7 +245,11 @@ export default function ServerSettingsPage() {
     queryFn: () => http.get('/platform/settings'),
   });
   const groups = data?.groups ?? [];
-  const [active, setActive] = useState('');
+  const isOwner = useAuthStore((s) => s.user?.type === 'company');
+  const [active, setActive] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('section') === 'account' ? '__account' : '',
+  );
+  const special = active === '__payments' || active === '__account';
   const group = groups.find((item) => item.key === active) ?? groups[0];
   const fields = useMemo(() => (group ? group.fields.filter((field) => !isUpload(field)).map((field) => toFieldDef(field as ServerField)) : []), [group]);
   const uploads = useMemo(() => (group ? group.fields.filter(isUpload) : []), [group]);
@@ -191,7 +317,7 @@ export default function ServerSettingsPage() {
         title="Settings"
         subtitle={
           role === 'Super Admin'
-            ? 'Platform-wide settings stored in the database: system, brand, currency, email, storage, reCAPTCHA, ChatGPT, cookies, SEO, referral program and landing page.'
+            ? 'Platform-wide settings: brand, billing & GST, payment gateways, system, email, storage, reCAPTCHA, cookies, SEO, Google Calendar, referral program and landing page.'
             : 'Your company settings: brand (logo, favicon, title), system, currency and email.'
         }
         actions={
@@ -204,7 +330,7 @@ export default function ServerSettingsPage() {
                 Clear cache
               </Button>
             ) : null}
-            <Button icon={<Save size={14} />} disabled={!group || save.isPending} onClick={submit}>
+            <Button icon={<Save size={14} />} disabled={!group || save.isPending || special} onClick={submit}>
               {save.isPending ? 'Saving…' : 'Save changes'}
             </Button>
           </>
@@ -227,18 +353,28 @@ export default function ServerSettingsPage() {
                 <button
                   key={item.key}
                   type="button"
-                  className={`nav-link${item.key === group?.key ? ' active' : ''}`}
-                  aria-current={item.key === group?.key ? 'page' : undefined}
+                  className={`nav-link${item.key === group?.key && !special ? ' active' : ''}`}
+                  aria-current={item.key === group?.key && !special ? 'page' : undefined}
                   onClick={() => setActive(item.key)}
                   style={{ width: '100%' }}
                 >
                   <span>{item.label}</span>
                 </button>
               ))}
+              {role === 'Super Admin' ? (
+                <button type="button" className={`nav-link${active === '__payments' ? ' active' : ''}`} onClick={() => setActive('__payments')} style={{ width: '100%' }}>
+                  <span>Payment gateways</span>
+                </button>
+              ) : null}
+              {isOwner ? (
+                <button type="button" className={`nav-link${active === '__account' ? ' active' : ''}`} onClick={() => setActive('__account')} style={{ width: '100%' }}>
+                  <span>Account & data</span>
+                </button>
+              ) : null}
             </nav>
           </Card>
 
-          {group ? (
+          {active === '__account' ? <AccountData /> : active === '__payments' ? <PaymentGateways /> : group ? (
             <Card title={group.label}>
               <p className="mut" style={{ marginTop: -4, fontSize: 12.5 }}>
                 {group.description}
@@ -282,6 +418,8 @@ export default function ServerSettingsPage() {
                 </div>
                 <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
               </form>
+
+              {group.key === 'brand' && role !== 'Super Admin' ? <DomainCard /> : null}
 
               {group.key === 'storage' ? (
                 <div className="field" style={{ marginTop: 8 }}>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { RecordHistory } from '@/features/history/RecordHistory';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpCircle, Loader2, Plus, RotateCcw, Search } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -402,6 +403,8 @@ export function ModulePage({ module }: { module: ModuleKey }) {
             {module === 'payrollRuns' && API_MODE ? <PayrollRunPanel row={detail} /> : null}
             {module === 'expenseClaims' && API_MODE ? <ExpenseClaimPanel row={detail} /> : null}
             {module === 'performance' && API_MODE ? <AppraisalPanel row={detail} /> : null}
+
+            {API_MODE ? <RecordHistory module={module} id={detail.id} /> : null}
 
             {module === 'payroll' ? (
               <button

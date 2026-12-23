@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { NoticePrompt } from '@/features/privacy/NoticePrompt';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth';
@@ -21,6 +22,8 @@ export function AppShell() {
   const actingAs = useAuthStore((s) => s.user);
   const stopImpersonation = useAuthStore((s) => s.stopImpersonation);
   const planExpired = useAuthStore((s) => Boolean(s.company?.planExpired) && s.user?.role !== 'Super Admin');
+  const tenantState = useAuthStore((s) => (s.user?.role === 'Super Admin' ? 'active' : s.company?.state ?? 'active'));
+  const deletionDue = useAuthStore((s) => s.company?.deletionDueAt ?? null);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -73,6 +76,18 @@ export function AppShell() {
             </Button>
           </div>
         ) : null}
+        {tenantState === 'archived' || tenantState === 'closing' ? (
+          <div className="impersonation-bar" role="alert">
+            <span>
+              {tenantState === 'closing'
+                ? `This account is scheduled for deletion${deletionDue ? ` on ${new Date(deletionDue).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}. It is read-only until then.`
+                : 'This account is archived and read-only.'}
+            </span>
+            <Button size="sm" onClick={() => navigate('/settings?section=account')}>
+              Account & data
+            </Button>
+          </div>
+        ) : null}
         {planExpired ? (
           <div className="impersonation-bar" role="alert">
             <span>The company plan has expired. Most pages are locked until it is renewed.</span>
@@ -84,6 +99,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <CommandPalette />
+      <NoticePrompt />
       {drawer ? <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" /> : null}
     </div>
   );

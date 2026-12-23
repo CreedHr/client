@@ -42,9 +42,11 @@ export function RegisterPage() {
         password: values.password,
         password_confirmation: values.confirm,
         referral_code: values.referral.trim() || undefined,
+        plan: params.get('plan') || undefined,
       });
       if (result.verify) setNotice(result.message ?? 'Check your email to verify your account, then sign in.');
-      else navigate('/', { replace: true });
+      // a paid plan without a free trial goes straight to checkout
+      else navigate(result.checkoutPlan ? `/plans?plan=${result.checkoutPlan}` : '/', { replace: true });
     } catch (err) {
       if (err instanceof HttpError && err.errors) {
         const mapped: Record<string, string> = {};

@@ -1,4 +1,4 @@
-import { Boxes, BriefcaseBusiness, Hash, History, Sparkles, Building2, CalendarClock, CalendarDays, FileType, FolderTree, IdCard, Landmark, Layers, Medal, Megaphone, Network, SquareUser, UserCog, Users, Wallet } from 'lucide-react';
+import { Boxes, BriefcaseBusiness, Fingerprint, Hash, History, Sparkles, Building2, CalendarClock, CalendarDays, FileType, FolderTree, IdCard, Landmark, Layers, Medal, Megaphone, Network, SquareUser, UserCog, Users, Wallet } from 'lucide-react';
 import { refModule, STATUS_ACTIVE, type BaseModuleInput, type ModuleConfig } from '@/features/modules/registry/types';
 import type { FieldDef } from '@/types';
 
@@ -111,6 +111,27 @@ export const peopleModules: ModuleConfig[] = [
       { key: 'passportExpiry', label: 'Passport expiry', type: 'date' },
       { key: 'willingToRelocate', label: 'Willing to relocate', type: 'text' },
       { key: 'status', label: 'Status', type: 'select', options: ['Active', 'On Leave', 'Probation'] },
+    ],
+  },
+  {
+    key: 'privacyRequests',
+    path: '/privacy-requests',
+    title: 'Privacy requests',
+    group: 'people',
+    icon: Fingerprint,
+    idPrefix: 'PR-1',
+    statuses: ['Open', 'In Progress', 'Completed', 'Rejected'],
+    searchKeys: ['employee', 'type', 'details', 'status'],
+    description: 'Requests under the DPDP Act: access, correction, erasure of personal data, nomination and grievances. Each has a due date.',
+    fields: [
+      { key: 'employee', label: 'Employee', type: 'text', inTable: true },
+      { key: 'type', label: 'Request', type: 'select', options: ['Access', 'Correction', 'Erasure', 'Grievance', 'Nomination'], required: true, inTable: true },
+      { key: 'details', label: 'Details', type: 'textarea', required: true },
+      { key: 'raised', label: 'Raised', type: 'date', inTable: true },
+      { key: 'due', label: 'Due by', type: 'date', inTable: true },
+      { key: 'overdue', label: 'Overdue', type: 'text', inTable: true },
+      { key: 'response', label: 'Response', type: 'textarea' },
+      { key: 'closed', label: 'Closed', type: 'date' },
     ],
   },
 ];

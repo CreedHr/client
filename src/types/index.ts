@@ -174,6 +174,10 @@ export type ModuleKey =
   | 'customPages'
   | 'enquiries'
   | 'subscribers'
+  | 'tenantEvents'
+  | 'tenantBackups'
+  | 'privacyRequests'
+  | 'invoices'
   | 'webhooks';
 
 /** Pages that are bespoke UI rather than a generated CRUD table. */
@@ -191,7 +195,10 @@ export type PageKey =
   | 'orgSetup'
   | 'orgChart'
   | 'supportAccess'
-  | 'analytics';
+  | 'analytics'
+  | 'reports'
+  | 'migration'
+  | 'privacy';
 
 export type AdminModuleKey = PageKey | 'roles' | 'plans';
 
