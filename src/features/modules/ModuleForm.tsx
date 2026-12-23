@@ -9,9 +9,18 @@ import { strings } from '@/lib/strings';
 import { FieldControl, initialValues, isRequired, isVisible, validate, type FormState } from '@/features/modules/FieldControl';
 import type { FieldDef, FieldValue, HrRecord, ModuleKey } from '@/types';
 
+/** Words whose singular is the same as the plural ("Numbering Series", not "Numbering Sery"). */
+const INVARIANT = /(series|news|status|analysis)$/i;
+
 /** "Companies" → "Company", "Plans" → "Plan" for dialog titles. */
 const singular = (title: string): string =>
-  title.endsWith('ies') ? `${title.slice(0, -3)}y` : title.endsWith('s') && !title.endsWith('ss') ? title.slice(0, -1) : title;
+  INVARIANT.test(title)
+    ? title
+    : title.endsWith('ies')
+      ? `${title.slice(0, -3)}y`
+      : title.endsWith('s') && !title.endsWith('ss')
+        ? title.slice(0, -1)
+        : title;
 
 /**
  * Add / edit dialog. Uses the server-defined form when the module has one (e.g. Companies:

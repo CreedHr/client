@@ -14,6 +14,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { ChevronLeft, ChevronRight, FileDown, Pencil, Printer, Settings, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ClockCard } from '@/features/attendance/ClockCard';
+import { AnnouncementsCard } from '@/features/dashboard/AnnouncementsCard';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/ui/overlay';
 import { useToast } from '@/components/ui/toast';
@@ -367,7 +368,12 @@ export default function DashboardPage() {
 
       <ClockCard />
 
+<<<<<<< HEAD
       <SetupChecklist />
+=======
+      {/* Phase 2 #0011: announcements aimed at this person, right after login */}
+      <AnnouncementsCard />
+>>>>>>> f1923bf959c0d3f4c70096fe37b613477ff97dec
 
       <ReportToolbar />
 

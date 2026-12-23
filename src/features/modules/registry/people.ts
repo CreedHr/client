@@ -207,7 +207,18 @@ export const organizationModules: ModuleConfig[] = [
   },
   master(
     { key: 'businessUnits', path: '/business-units', title: 'Business Units', icon: Boxes, prefix: 'BU-1', description: 'Business units grouping departments, with a unit head.' },
-    [{ key: 'head', label: 'Unit head', type: 'select', options: [], inTable: true }, count('departments', 'Departments')],
+    [
+      { key: 'head', label: 'Unit head', type: 'select', options: [], inTable: true },
+      // Phase 2 #0008: map departments while creating / editing the unit
+      {
+        key: 'departmentList',
+        label: 'Departments',
+        type: 'multiselect',
+        options: [],
+        help: 'Tick the departments in this unit. A department belongs to one unit, so ticking it here moves it from its current unit.',
+      },
+      count('departments', 'Department count'),
+    ],
   ),
   master(
     { key: 'departments', path: '/departments', title: 'Departments', icon: Network, prefix: 'DP-1', description: 'Departments and sub-departments with head, business unit and cost centre.' },
@@ -463,13 +474,35 @@ export const employeeMasterModules: ModuleConfig[] = [
     icon: Hash,
     idPrefix: 'NS-1',
     statuses: STATUS_ACTIVE,
-    searchKeys: ['name', 'scope', 'prefix', 'branch', 'department'],
-    description: 'Employee ID series for the company, a branch or a department; the most specific active series is used.',
+    searchKeys: ['name', 'scope', 'prefix', 'legalEntity', 'businessUnit', 'branch', 'department', 'category'],
+    // Phase 2: + legal entity, business unit and employee category series; codes are never reused
+    description:
+      'Automatic, sequential employee IDs per company, legal entity, business unit, branch, department or employee category. The most specific active series is used, and an ID that was ever used (even by a deleted employee) is never issued again.',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, inTable: true },
-      { key: 'scope', label: 'Applies to', type: 'select', options: ['Company', 'Branch', 'Department'], required: true, defaultValue: 'Company', inTable: true },
+      {
+        key: 'scope',
+        label: 'Applies to',
+        type: 'select',
+        options: ['Company', 'Legal Entity', 'Business Unit', 'Branch', 'Department', 'Employee Category'],
+        required: true,
+        defaultValue: 'Company',
+        inTable: true,
+        help: 'Most specific wins: department › business unit › branch › legal entity › company. A series that also names a category beats the same series without one.',
+      },
+      { key: 'legalEntity', label: 'Legal entity', type: 'select', options: [], showIf: { scope: 'Legal Entity' }, inTable: true },
+      { key: 'businessUnit', label: 'Business unit', type: 'select', options: [], showIf: { scope: 'Business Unit' }, inTable: true },
       { key: 'branch', label: 'Branch', type: 'select', options: [], showIf: { scope: 'Branch' }, inTable: true },
       { key: 'department', label: 'Department', type: 'select', options: [], showIf: { scope: 'Department' }, inTable: true },
+      {
+        key: 'category',
+        label: 'Employee category',
+        type: 'select',
+        options: [],
+        inTable: true,
+        help: 'Optional for other scopes: limit this series to one employment type (e.g. Contract). Required when "Applies to" is Employee Category.',
+      },
+      { key: 'used', label: 'IDs issued', type: 'number', inTable: true, tableOnly: true },
       { key: 'prefix', label: 'Prefix', type: 'text', placeholder: 'EMP-', inTable: true },
       { key: 'suffix', label: 'Suffix', type: 'text' },
       { key: 'padding', label: 'Digits', type: 'number', defaultValue: '4' },
